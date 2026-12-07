@@ -1,0 +1,38 @@
+# Central configuration. Every value can be overridden by an environment
+# variable of the same name in upper snake case, e.g. RAG_TOP_K.
+
+data_dir: data
+persist_dir: faiss_store
+
+chunking:
+  chunk_size: 1000
+  chunk_overlap: 200
+
+store:
+  # faiss or chroma
+  backend: faiss
+  collection: documents
+  chroma_dir: data/vector_store
+
+embedding:
+  model: all-MiniLM-L6-v2
+  batch_size: 32
+
+retrieval:
+  top_k: 5
+  # Cosine similarity, so a value in [-1, 1]. Chunks below this are dropped
+  # before the answer is generated.
+  min_score: 0.25
+
+llm:
+  provider: anthropic
+  model: claude-sonnet-5-5
+  # Used for the cheap, high-volume calls: relevance grading and query rewriting.
+  fast_model: claude-haiku-5-5
+  # Leave empty for the provider default. Recent Claude models reject any
+  # other value; Groq and Gemini accept a number here.
+  temperature:
+  max_tokens: 1024
+
+logging:
+  level: INFO

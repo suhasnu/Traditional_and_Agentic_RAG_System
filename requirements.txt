@@ -1,18 +1,26 @@
+# Core pipeline
 langchain
 langchain-core
 langchain-community
-pypdf
-pymupdf
+langchain-text-splitters
+langgraph
 sentence-transformers
 faiss-cpu
 chromadb
-langchain-text-splitters
-langchain-groq
+pypdf
+pymupdf
 python-dotenv
-typesense
-langchain-openai
-langgraph
+pyyaml
 
+# LLM providers, only the one in config.yaml is needed at run time
+langchain-anthropic
+langchain-groq
+langchain-google-genai
 
+# Optional loaders
+docx2txt
+openpyxl
+unstructured
 
-
+# Development
+pytest
