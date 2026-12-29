@@ -15,7 +15,7 @@ that decides per question whether retrieval is needed at all.
 - Loads PDF, TXT, CSV, Excel, Word and JSON files, one bad file does not stop the run.
 - Cleans the Unicode damage that PDF extraction leaves behind.
 - Carries the source file and page through chunking into the index, so every answer can cite where it came from.
-- Combines dense search with BM25 keyword search and fuses the two rankings. A cross-encoder reranker is available and measured, but off by default.
+- Combines dense search with BM25 keyword search and fuses the two rankings, then reorders the result with a cross-encoder.
 - Pulls in the neighbours of each retrieved chunk, so a sentence cut at a chunk boundary is not handed to the model half finished.
 - Drops weak matches below a similarity threshold and says it cannot answer, instead of guessing.
 - Grades every retrieved passage, rewrites the query and searches again when too few are relevant, then checks the finished answer against the passages it used.
@@ -187,29 +187,46 @@ its context, and relevance, whether it addresses the question.
 
 ### Results
 
+The corpus is 36 arXiv papers plus the sample text files, 3,135 chunks, built
+by `scripts/fetch_corpus.py`.
+
 | setup | hit_rate@5 | recall@5 | mrr | ndcg@5 | precision@5 | refusal accuracy |
 | --- | --- | --- | --- | --- | --- | --- |
-| dense | 1.000 | 1.000 | 0.871 | 0.894 | 0.589 | 1.000 |
-| hybrid | 1.000 | 1.000 | 0.899 | 0.916 | 0.646 | 1.000 |
-| hybrid + rerank | 0.857 | 0.857 | 0.750 | 0.778 | 0.567 | 1.000 |
+| dense | 0.786 | 0.786 | 0.639 | 0.666 | 0.361 | 0.333 |
+| hybrid | 0.786 | 0.786 | 0.655 | 0.679 | 0.371 | 0.333 |
+| hybrid + rerank | 0.857 | 0.821 | 0.667 | 0.686 | 0.393 | 0.333 |
 
-Adding BM25 to dense search moved the relevant passage up the ranking and
-raised precision, and all three setups refused every unanswerable question.
+### Why the corpus size changed the answer
 
-**The cross-encoder made things worse, so it is off by default.** On the two
-questions it lost, it promoted the paper's introduction and the general ML
-guide over the specific pages describing the optimizer and the regularisation
-settings. `ms-marco-MiniLM` is trained on short web passages against
-conversational queries, and it does not transfer well to dense technical text
-in thousand-character chunks. It helped one question and hurt four. Set
-`rerank.enabled: true` to measure it against a different corpus, where the
-result may well go the other way.
+The same evaluation on the original 5 documents, 209 chunks, gave the opposite
+verdict:
+
+| setup | hit_rate@5 | mrr | ndcg@5 | precision@5 | refusal accuracy |
+| --- | --- | --- | --- | --- | --- |
+| dense | 1.000 | 0.871 | 0.894 | 0.589 | 1.000 |
+| hybrid | 1.000 | 0.899 | 0.916 | 0.646 | 1.000 |
+| hybrid + rerank | 0.857 | 0.750 | 0.778 | 0.567 | 1.000 |
+
+Reranking lost on every metric there and wins on every metric here. Nothing in
+the code changed. A cross-encoder exists to separate candidates that look alike,
+and with five documents there were none to separate, so it only had room to make
+mistakes. The lesson is about the benchmark rather than the model: a corpus
+small enough for dense retrieval to score a perfect hit rate cannot tell you
+anything about retrieval.
+
+Refusal accuracy moved the other way, from 1.000 to 0.333. Two of the three
+unanswerable questions now retrieve something: a question about next week's
+weather matches a momentum-transformer paper on time series, and one about
+cost per token matches papers on model efficiency. A similarity threshold
+measures whether a passage is on the same topic, not whether it answers the
+question, and at this corpus size something is always on the topic. The LLM
+grader in the agentic pipeline is the part that can tell the difference.
 
 The question set has 14 answerable questions, so one question is worth about
-seven points of hit rate. The gap between dense and hybrid is small enough to
-be noise; the reranking result is consistent in direction across four
-questions, which is why it drove a decision and the dense-versus-hybrid
-difference did not.
+seven points of hit rate, and the gap between dense and hybrid is small enough
+to be noise. Two of the questions are also now under-specified: asking which
+optimizer "the Transformer authors" used is ambiguous when thirty papers in the
+corpus discuss transformers.
 
 ## Roadmap
 - FastAPI endpoint and a Streamlit chat interface.

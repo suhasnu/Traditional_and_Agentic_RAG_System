@@ -48,7 +48,7 @@ class RetrievalConfig:
 
 @dataclass
 class RerankConfig:
-    enabled: bool = False
+    enabled: bool = True
     model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 
