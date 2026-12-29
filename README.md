@@ -214,6 +214,26 @@ mistakes. The lesson is about the benchmark rather than the model: a corpus
 small enough for dense retrieval to score a perfect hit rate cannot tell you
 anything about retrieval.
 
+### Answer quality, traditional against agentic
+
+| pipeline | faithfulness | answer relevance | refusal accuracy |
+| --- | --- | --- | --- |
+| traditional | 0.929 | 0.893 | 0.333 |
+| agentic | 0.886 | 0.850 | 1.000 |
+
+The agent handles all three unanswerable questions and the traditional pipeline
+handles one, because the grader rejects passages that are merely on topic. It
+pays for that with a small drop in faithfulness and relevance: on one
+answerable question the grader rejected every passage twice and refused a
+question the corpus does answer. The agent trades recall for precision, which
+suits a document QA system but is a trade rather than a free win. It also costs
+roughly twice the API calls per question.
+
+Refusal accuracy here is a weak measure, and the honest reading is narrower
+than the number. It counts an answer with no sources as a refusal, so a
+question the router sent straight to the model also scores as correct even
+though the system did answer it. Tightening that is on the roadmap.
+
 Refusal accuracy moved the other way, from 1.000 to 0.333. Two of the three
 unanswerable questions now retrieve something: a question about next week's
 weather matches a momentum-transformer paper on time series, and one about
@@ -229,6 +249,9 @@ optimizer "the Transformer authors" used is ambiguous when thirty papers in the
 corpus discuss transformers.
 
 ## Roadmap
+
+- Tighten refusal accuracy so a directly routed answer does not count as a refusal.
+- Grow the question set to match the corpus, and fix the two questions that became ambiguous once thirty papers discussed transformers.
 - FastAPI endpoint and a Streamlit chat interface.
 
 ## Tech stack
