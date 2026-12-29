@@ -220,3 +220,6 @@ __marimo__/
 # Generated artefacts, rebuild with: python -m src.build_index
 faiss_store/
 data/vector_store/
+
+# Evaluation output
+evaluation/results/

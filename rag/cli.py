@@ -68,6 +68,52 @@ def cmd_agent(args) -> None:
     print(answer)
 
 
+def cmd_evaluate(args) -> None:
+    from .evaluation.dataset import load_dataset
+    from .evaluation.runner import (
+        RETRIEVAL_SETUPS,
+        apply_overrides,
+        evaluate_answers,
+        evaluate_retrieval,
+        format_table,
+        save_report,
+    )
+
+    base = load_config()
+    examples = load_dataset(args.dataset)
+    log.info("Loaded %d questions from %s", len(examples), args.dataset)
+
+    results = []
+    if not args.answers_only:
+        from .embeddings import build_embedder
+        from .stores.factory import build_store
+
+        embedder = build_embedder(base.embedding.model, base.embedding.batch_size)
+        store = build_store(base, embedder)
+        store.load()
+
+        setups = {args.setup: RETRIEVAL_SETUPS[args.setup]} if args.setup else RETRIEVAL_SETUPS
+        for name, overrides in setups.items():
+            log.info("Evaluating retrieval setup: %s", name)
+            result = evaluate_retrieval(examples, apply_overrides(base, overrides), store)
+            result.name = name
+            results.append(result)
+
+    if args.answers:
+        from .llm import build_llm
+
+        judge_llm = build_llm(base.llm.provider, base.llm.fast_model or base.llm.model,
+                              base.llm.temperature, base.llm.max_tokens)
+        for pipeline in ("traditional", "agentic"):
+            log.info("Evaluating answers: %s", pipeline)
+            results.append(evaluate_answers(examples, base, judge_llm, pipeline))
+
+    table = format_table(results)
+    print("\n" + table + "\n")
+    if args.save:
+        print(f"Saved to {save_report(results, table)}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="rag", description="Traditional and agentic RAG over your documents")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -90,6 +136,16 @@ def main() -> None:
     agent.add_argument("--no-grade", action="store_true", help="skip relevance grading of retrieved chunks")
     agent.add_argument("--no-check", action="store_true", help="skip the groundedness check on the answer")
     agent.set_defaults(func=cmd_agent)
+
+    evaluate = subparsers.add_parser("evaluate", help="score retrieval and answers against the question set")
+    evaluate.add_argument("--dataset", default="evaluation/questions.json")
+    evaluate.add_argument("--setup", choices=["dense", "hybrid", "hybrid+rerank"], default=None,
+                          help="evaluate one retrieval setup instead of all three")
+    evaluate.add_argument("--answers", action="store_true",
+                          help="also score answers with an LLM judge, which costs API calls")
+    evaluate.add_argument("--answers-only", action="store_true", help="skip the retrieval metrics")
+    evaluate.add_argument("--save", action="store_true", help="write a report to evaluation/results/")
+    evaluate.set_defaults(func=cmd_evaluate)
 
     args = parser.parse_args()
     setup_logging(load_config().logging.level)

@@ -33,7 +33,10 @@ retrieval:
   neighbour_window: 1
 
 rerank:
-  enabled: true
+  # Off by default. Measured on evaluation/questions.json it helped one
+  # question and hurt four, see the Evaluation section of the README.
+  # Turn it on to re-measure against your own corpus.
+  enabled: false
   model: cross-encoder/ms-marco-MiniLM-L-6-v2
 
 agent:

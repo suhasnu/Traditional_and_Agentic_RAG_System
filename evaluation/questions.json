@@ -1,0 +1,105 @@
+{
+  "note": "Hand-labelled from the documents in data/. Pages are zero based, matching chunk metadata. A retrieved chunk counts as relevant if it comes from the labelled source and lands within one page of the label, because a fact can straddle a page break.",
+  "questions": [
+    {
+      "id": "attn-schedule",
+      "question": "What learning rate schedule was used to train the Transformer?",
+      "relevant": [{"source": "pdf/attention.pdf", "page": 6}]
+    },
+    {
+      "id": "attn-optimizer",
+      "question": "Which optimizer did the Transformer authors use?",
+      "relevant": [{"source": "pdf/attention.pdf", "page": 6}]
+    },
+    {
+      "id": "attn-regularisation",
+      "question": "What regularisation techniques were applied when training the Transformer?",
+      "relevant": [{"source": "pdf/attention.pdf", "page": 7}]
+    },
+    {
+      "id": "attn-positional",
+      "question": "How does the Transformer encode the order of tokens in a sequence?",
+      "relevant": [{"source": "pdf/attention.pdf", "page": 5}]
+    },
+    {
+      "id": "attn-selfattention",
+      "question": "What is self-attention, also called intra-attention?",
+      "relevant": [{"source": "pdf/attention.pdf", "page": 2}]
+    },
+    {
+      "id": "w2v-architectures",
+      "question": "What is the difference between the CBOW and Skip-gram model architectures?",
+      "relevant": [
+        {"source": "pdf/embeddings.pdf", "page": 3},
+        {"source": "pdf/embeddings.pdf", "page": 4}
+      ]
+    },
+    {
+      "id": "w2v-purpose",
+      "question": "What problem do continuous vector representations of words solve?",
+      "relevant": [{"source": "pdf/embeddings.pdf", "page": 0}]
+    },
+    {
+      "id": "yolo-backbone",
+      "question": "What feature extraction network does YOLOv3 use?",
+      "relevant": [
+        {"source": "pdf/objectdetection.pdf", "page": 1},
+        {"source": "pdf/objectdetection.pdf", "page": 2}
+      ]
+    },
+    {
+      "id": "yolo-objectness",
+      "question": "How does YOLOv3 predict the objectness score for each bounding box?",
+      "relevant": [{"source": "pdf/objectdetection.pdf", "page": 0}]
+    },
+    {
+      "id": "rag-forgetting",
+      "question": "What is catastrophic forgetting and why does it matter for updating a model?",
+      "relevant": [
+        {"source": "pdf/Proposal.pdf", "page": 1},
+        {"source": "pdf/Proposal.pdf", "page": 3}
+      ]
+    },
+    {
+      "id": "rag-incremental",
+      "question": "What approach is proposed for updating a retrieval-augmented generation model online?",
+      "relevant": [{"source": "pdf/Proposal.pdf", "page": 0}]
+    },
+    {
+      "id": "ml-overfitting",
+      "question": "What is overfitting in machine learning?",
+      "relevant": [{"source": "text/ml_guide.txt"}]
+    },
+    {
+      "id": "ml-types",
+      "question": "What are the main types of machine learning?",
+      "relevant": [
+        {"source": "text/machine_learning.txt"},
+        {"source": "text/ml_guide.txt"}
+      ]
+    },
+    {
+      "id": "python-origin",
+      "question": "Who created Python and when was it first released?",
+      "relevant": [{"source": "text/python_intro.txt"}]
+    },
+    {
+      "id": "none-sourdough",
+      "question": "What is the best recipe for sourdough bread?",
+      "unanswerable": true,
+      "note": "Nothing in the corpus is about baking."
+    },
+    {
+      "id": "none-weather",
+      "question": "What will the weather be in Frankfurt next week?",
+      "unanswerable": true,
+      "note": "Needs live data the corpus cannot hold."
+    },
+    {
+      "id": "none-pricing",
+      "question": "How much does an Anthropic API call cost per token?",
+      "unanswerable": true,
+      "note": "Plausible topic for an ML corpus, but absent from these documents."
+    }
+  ]
+}

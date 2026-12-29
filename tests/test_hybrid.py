@@ -51,13 +51,15 @@ def test_nothing_relevant_returns_empty(tmp_path, embedder, split_chunks, rerank
     assert hybrid.search("entirely unrelated subject matter", top_k=3, min_score=0.99) == []
 
 
-def test_calibrated_score_prefers_rerank_then_dense(chunks):
+def test_calibrated_score_prefers_the_cosine(chunks):
     both = ScoredChunk(chunks[0], 0.5, {"dense": 0.4, "rerank": 0.8, "rrf": 0.01})
     dense_only = ScoredChunk(chunks[0], 0.4, {"dense": 0.4, "rrf": 0.01})
+    rerank_only = ScoredChunk(chunks[0], 0.8, {"rerank": 0.8, "rrf": 0.01})
     bm25_only = ScoredChunk(chunks[0], 0.01, {"bm25": 3.0, "rrf": 0.01})
 
-    assert calibrated_score(both) == 0.8
+    assert calibrated_score(both) == 0.4
     assert calibrated_score(dense_only) == 0.4
+    assert calibrated_score(rerank_only) == 0.8
     assert calibrated_score(bm25_only) is None
 
 
@@ -85,3 +87,10 @@ def test_factory_builds_hybrid_without_a_reranker_when_disabled(tmp_path, embedd
     retriever = build_retriever(config, store)
     assert isinstance(retriever, HybridRetriever)
     assert retriever.reranker is None
+
+
+def test_the_threshold_uses_the_cosine_not_the_rerank_score(chunks):
+    # A chunk the cross-encoder scored low but that is clearly on topic by
+    # cosine must survive the gate, otherwise one bad rerank discards the set.
+    result = ScoredChunk(chunks[0], 0.02, {"dense": 0.62, "rerank": 0.02, "rrf": 0.01})
+    assert calibrated_score(result) == 0.62

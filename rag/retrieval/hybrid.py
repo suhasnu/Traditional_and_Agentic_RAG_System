@@ -15,12 +15,18 @@ log = get_logger(__name__)
 
 
 def calibrated_score(result: ScoredChunk) -> Optional[float]:
-    """The score that can be compared against a threshold.
+    """The score the relevance threshold is compared against.
 
-    The rerank probability when reranking ran, otherwise the dense cosine. RRF
-    scores are rank based and have no absolute meaning, so they are never used.
+    The dense cosine, not the rerank probability. Gating and ordering are
+    different jobs: cosine answers "is this passage about the right subject",
+    on a scale that means the same thing for every query, while the
+    cross-encoder answers "which of these is the better answer" and its
+    absolute values swing with the query. Measured on the question set,
+    thresholding the rerank score discarded whole result sets whose top chunk
+    was correct. RRF scores are rank based and have no absolute meaning, so
+    they are never used.
     """
-    for key in ("rerank", "dense"):
+    for key in ("dense", "rerank"):
         if key in result.components:
             return result.components[key]
     return None
