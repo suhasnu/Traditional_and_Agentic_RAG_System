@@ -18,6 +18,7 @@ that decides per question whether retrieval is needed at all.
 - Combines dense search with BM25 keyword search and fuses the two rankings, then reorders the result with a cross-encoder.
 - Pulls in the neighbours of each retrieved chunk, so a sentence cut at a chunk boundary is not handed to the model half finished.
 - Drops weak matches below a similarity threshold and says it cannot answer, instead of guessing.
+- Grades every retrieved passage, rewrites the query and searches again when too few are relevant, then checks the finished answer against the passages it used.
 - Swaps the vector store between FAISS and ChromaDB with one line of config.
 - Runs on Claude, Groq or Gemini, also a config switch.
 
@@ -39,9 +40,25 @@ flowchart LR
     L --> O["Answer with citations"]
 ```
 
-The agentic pipeline wraps the same retriever in a LangGraph state graph: a
-routing node decides whether the question needs context, and generation either
-grounds the answer in retrieved chunks or answers directly.
+The agentic pipeline wraps the same retriever in a LangGraph state graph that
+corrects itself:
+
+```mermaid
+flowchart LR
+    Q["Question"] --> R{"Needs documents?"}
+    R -- no --> G["Generate"]
+    R -- yes --> S["Retrieve"]
+    S --> D{"Grade each passage"}
+    D -- too few relevant --> W["Rewrite query"]
+    W --> S
+    D -- enough --> G
+    G --> C{"Supported by context?"}
+    C --> A["Answer"]
+```
+
+The routing, grading, rewriting and checking run on the cheap model, the answer
+on the main one. The retry loop is bounded by `agent.max_attempts`, and a
+failed groundedness check adds a warning to the answer rather than hiding it.
 
 ## Project structure
 
@@ -58,7 +75,7 @@ rag/
 ├── retrieval/         # BM25, rank fusion, reranking, neighbour expansion
 └── pipelines/         # traditional and agentic
 data/                  # sample PDFs and text files
-tests/                 # 55 tests, no model download needed
+tests/                 # 61 tests, no model download needed
 ```
 
 ## Getting started
@@ -90,6 +107,7 @@ Compare the retrieval settings on the same question:
 python -m rag.cli ask "What is the attention mechanism?" --show-scores
 python -m rag.cli ask "What is the attention mechanism?" --mode dense
 python -m rag.cli ask "What is the attention mechanism?" --no-rerank
+python -m rag.cli agent "What is the attention mechanism?" --show-trace
 ```
 
 From Python:
@@ -118,6 +136,14 @@ Run the tests with `pytest`.
 - **Rank fusion rather than weighted scores.** BM25 scores are unbounded and
   cosine similarities are not, so adding them needs a weight tuned per corpus.
   Reciprocal rank fusion uses only the ranks and needs no tuning.
+- **The cheap model does the judging.** Routing, grading, rewriting and the
+  groundedness check run several times per question, so they use
+  `llm.fast_model`. Only the answer itself uses the main model.
+- **A failed grade rewrites the query rather than giving up.** The first
+  phrasing of a question often does not match the words a document uses, and
+  one rewrite is usually enough to find the passage.
+- **An unparseable grader reply keeps every passage.** Losing recall to a
+  malformed response is worse than carrying one weak passage into the prompt.
 - **Rerank a candidate set, do not search with the cross-encoder.** It reads the
   query and the chunk together, which is accurate but too slow for the whole
   corpus, so it reorders the top twenty.
@@ -130,7 +156,6 @@ Run the tests with `pytest`.
 
 ## Roadmap
 
-- Replace the keyword routing with an LLM relevance grader, query rewriting and a retrieval retry.
 - Evaluation harness: retrieval metrics and RAGAS faithfulness, comparing the pipelines.
 - FastAPI endpoint and a Streamlit chat interface.
 

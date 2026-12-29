@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, List, Optional, Sequence
 
 from ..config import Config, load_config
+from ..llm import text_of
 from ..logging_setup import get_logger, setup_logging
 from ..schema import Answer, ScoredChunk
 
@@ -96,11 +97,11 @@ class TraditionalRAG:
 
         prompt = ANSWER_PROMPT.format(context=format_context(results), question=question)
         response = self.llm.invoke(prompt)
-        text = getattr(response, "content", str(response))
+        text = text_of(response)
 
         answer = Answer(
             question=question,
-            answer=text.strip(),
+            answer=text,
             sources=list(dict.fromkeys(r.chunk.citation() for r in results)),
             confidence=confidence_from_scores(results),
             retrieved=results,

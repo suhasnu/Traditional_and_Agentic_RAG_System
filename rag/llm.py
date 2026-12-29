@@ -9,6 +9,29 @@ from .logging_setup import get_logger
 
 log = get_logger(__name__)
 
+def text_of(response: Any) -> str:
+    """The plain text of a chat response.
+
+    Providers return either a string or a list of content blocks, and newer
+    Claude models use the block form, so both have to be handled.
+    """
+    content = getattr(response, "content", response)
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                if block.get("type") in (None, "text"):
+                    parts.append(block.get("text", ""))
+            else:
+                parts.append(getattr(block, "text", ""))
+        return "".join(parts).strip()
+    return str(content).strip()
+
+
 _ENV_KEYS = {
     "anthropic": "ANTHROPIC_API_KEY",
     "groq": "GROQ_API_KEY",

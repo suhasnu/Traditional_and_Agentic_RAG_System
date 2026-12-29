@@ -46,6 +46,8 @@ class Answer:
     sources: List[str]
     confidence: float
     retrieved: List[ScoredChunk] = field(default_factory=list)
+    # What the agent decided on the way to this answer, for inspection.
+    trace: List[str] = field(default_factory=list)
 
     def __str__(self) -> str:
         lines = [self.answer, "", f"Confidence: {self.confidence:.2f}"]

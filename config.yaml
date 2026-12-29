@@ -36,6 +36,16 @@ rerank:
   enabled: true
   model: cross-encoder/ms-marco-MiniLM-L-6-v2
 
+agent:
+  # Retrieval rounds, counting the first. Bounds the self-correction loop.
+  max_attempts: 2
+  # Below this many graded-relevant chunks, the query is rewritten and retried.
+  min_relevant: 2
+  # Each of these costs one fast-model call per round. Turn off to compare.
+  grade_documents: true
+  check_groundedness: true
+  llm_routing: true
+
 llm:
   provider: anthropic
   model: claude-sonnet-5-5

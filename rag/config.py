@@ -63,6 +63,17 @@ class LLMConfig:
 
 
 @dataclass
+class AgentConfig:
+    # Retrieval rounds, counting the first. Bounds the self-correction loop.
+    max_attempts: int = 2
+    # Graded-relevant chunks below which the query is rewritten and retried.
+    min_relevant: int = 2
+    grade_documents: bool = True
+    check_groundedness: bool = True
+    llm_routing: bool = True
+
+
+@dataclass
 class LoggingConfig:
     level: str = "INFO"
 
@@ -76,6 +87,7 @@ class Config:
     embedding: EmbeddingConfig = None
     retrieval: RetrievalConfig = None
     rerank: RerankConfig = None
+    agent: AgentConfig = None
     llm: LLMConfig = None
     logging: LoggingConfig = None
 
@@ -85,6 +97,7 @@ class Config:
         self.embedding = self.embedding or EmbeddingConfig()
         self.retrieval = self.retrieval or RetrievalConfig()
         self.rerank = self.rerank or RerankConfig()
+        self.agent = self.agent or AgentConfig()
         self.llm = self.llm or LLMConfig()
         self.logging = self.logging or LoggingConfig()
 
@@ -95,6 +108,7 @@ _SECTIONS = {
     "embedding": EmbeddingConfig,
     "retrieval": RetrievalConfig,
     "rerank": RerankConfig,
+    "agent": AgentConfig,
     "llm": LLMConfig,
     "logging": LoggingConfig,
 }

@@ -97,3 +97,51 @@ def split_chunks():
         Chunk("other.txt#0", "unrelated text about gardening",
               {"source": "other.txt", "chunk_index": 0}),
     ]
+
+
+class FakeAgentLLM:
+    """Answers each agent node by recognising its prompt.
+
+    Keyed on the prompt rather than call order, so a test that changes the
+    number of rounds does not have to re-count the scripted replies.
+    """
+
+    def __init__(self, route="RETRIEVE", grade=None, rewrite="rewritten query", check="SUPPORTED", answer="generated answer"):
+        self.route = route
+        self.grade = grade
+        self.rewrite = rewrite
+        self.check = check
+        self.answer = answer
+        self.prompts = []
+        self.calls = {"route": 0, "grade": 0, "rewrite": 0, "check": 0, "answer": 0}
+
+    def invoke(self, prompt):
+        text = prompt if isinstance(prompt, str) else str(prompt)
+        self.prompts.append(text)
+
+        if "RETRIEVE or DIRECT" in text:
+            self.calls["route"] += 1
+            reply = self.route
+        elif "filtering search results" in text:
+            self.calls["grade"] += 1
+            grade = self.grade
+            reply = grade.pop(0) if isinstance(grade, list) and grade else (grade if isinstance(grade, str) else "1,2,3,4,5")
+        elif "Rewrite it as a better search query" in text:
+            self.calls["rewrite"] += 1
+            reply = self.rewrite
+        elif text.startswith("Check whether an answer"):
+            self.calls["check"] += 1
+            reply = self.check
+        else:
+            self.calls["answer"] += 1
+            reply = self.answer
+
+        class Response:
+            content = reply
+
+        return Response()
+
+
+@pytest.fixture
+def agent_llm():
+    return FakeAgentLLM()
