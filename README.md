@@ -15,6 +15,8 @@ that decides per question whether retrieval is needed at all.
 - Loads PDF, TXT, CSV, Excel, Word and JSON files, one bad file does not stop the run.
 - Cleans the Unicode damage that PDF extraction leaves behind.
 - Carries the source file and page through chunking into the index, so every answer can cite where it came from.
+- Combines dense search with BM25 keyword search and fuses the two rankings, then reorders the result with a cross-encoder.
+- Pulls in the neighbours of each retrieved chunk, so a sentence cut at a chunk boundary is not handed to the model half finished.
 - Drops weak matches below a similarity threshold and says it cannot answer, instead of guessing.
 - Swaps the vector store between FAISS and ChromaDB with one line of config.
 - Runs on Claude, Groq or Gemini, also a config switch.
@@ -28,8 +30,12 @@ flowchart LR
     C --> D["Embed, all-MiniLM-L6-v2"]
     D --> E[("Vector store")]
     Q["Question"] --> E
-    E --> K["Top-k chunks above threshold"]
-    K --> L["LLM"]
+    Q --> F["BM25"]
+    E --> G["Rank fusion"]
+    F --> G
+    G --> H["Cross-encoder rerank"]
+    H --> I["Neighbour expansion"]
+    I --> L["LLM"]
     L --> O["Answer with citations"]
 ```
 
@@ -49,9 +55,10 @@ rag/
 ├── cli.py             # build-index, ask, agent
 ├── ingest/            # file loaders and chunking
 ├── stores/            # FAISS and ChromaDB behind one protocol
+├── retrieval/         # BM25, rank fusion, reranking, neighbour expansion
 └── pipelines/         # traditional and agentic
 data/                  # sample PDFs and text files
-tests/                 # 30 tests, no model download needed
+tests/                 # 55 tests, no model download needed
 ```
 
 ## Getting started
@@ -77,6 +84,14 @@ python -m rag.cli ask "What is the attention mechanism?"
 python -m rag.cli agent "What is the attention mechanism?"
 ```
 
+Compare the retrieval settings on the same question:
+
+```bash
+python -m rag.cli ask "What is the attention mechanism?" --show-scores
+python -m rag.cli ask "What is the attention mechanism?" --mode dense
+python -m rag.cli ask "What is the attention mechanism?" --no-rerank
+```
+
 From Python:
 
 ```python
@@ -100,10 +115,21 @@ Run the tests with `pytest`.
   with a different embedding model, instead of returning nonsense scores.
 - **Chunks of 1000 characters with 200 overlap.** Keeps a paragraph together and
   stops an answer being cut at a chunk boundary.
+- **Rank fusion rather than weighted scores.** BM25 scores are unbounded and
+  cosine similarities are not, so adding them needs a weight tuned per corpus.
+  Reciprocal rank fusion uses only the ranks and needs no tuning.
+- **Rerank a candidate set, do not search with the cross-encoder.** It reads the
+  query and the chunk together, which is accurate but too slow for the whole
+  corpus, so it reorders the top twenty.
+- **The threshold is checked against a calibrated score.** The rerank logit is
+  turned into a probability, so `min_score` compares against either a
+  probability or a cosine similarity, never against a rank-fusion score, which
+  has no absolute meaning. The cross-encoder saturates near 1 for anything
+  relevant, so the reported confidence separates grounded from ungrounded
+  answers rather than ranking good answers against each other.
 
 ## Roadmap
 
-- Hybrid retrieval, BM25 plus dense with reciprocal rank fusion, then a cross-encoder reranker.
 - Replace the keyword routing with an LLM relevance grader, query rewriting and a retrieval retry.
 - Evaluation harness: retrieval metrics and RAGAS faithfulness, comparing the pipelines.
 - FastAPI endpoint and a Streamlit chat interface.
@@ -111,7 +137,7 @@ Run the tests with `pytest`.
 ## Tech stack
 
 Python · LangChain · LangGraph · Sentence Transformers · FAISS · ChromaDB ·
-Claude · PyPDF · PyMuPDF
+BM25 · Claude · PyPDF · PyMuPDF
 
 The PDFs in `data/pdf/` are publicly available research papers used as test
 documents, all rights remain with their authors.

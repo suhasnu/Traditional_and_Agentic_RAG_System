@@ -56,6 +56,7 @@ class TraditionalRAG:
     def from_config(cls, config: Optional[Config] = None) -> "TraditionalRAG":
         from ..embeddings import build_embedder
         from ..llm import build_llm
+        from ..retrieval.factory import build_retriever
         from ..stores.factory import build_store
 
         config = config or load_config()
@@ -80,7 +81,8 @@ class TraditionalRAG:
             config.llm.temperature,
             config.llm.max_tokens,
         )
-        return cls(store, llm, config.retrieval.top_k, config.retrieval.min_score)
+        retriever = build_retriever(config, store)
+        return cls(retriever, llm, config.retrieval.top_k, config.retrieval.min_score)
 
     def retrieve(self, question: str, top_k: Optional[int] = None) -> List[ScoredChunk]:
         return self.retriever.search(question, top_k=top_k or self.top_k, min_score=self.min_score)

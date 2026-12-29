@@ -6,6 +6,7 @@ langchain-text-splitters
 langgraph
 sentence-transformers
 faiss-cpu
+rank-bm25
 chromadb
 pypdf
 pymupdf
@@ -14,6 +15,8 @@ pyyaml
 
 # LLM providers, only the one in config.yaml is needed at run time
 langchain-anthropic
+# 0.14 shipped a broken Windows wheel
+jiter>=0.19
 langchain-groq
 langchain-google-genai
 

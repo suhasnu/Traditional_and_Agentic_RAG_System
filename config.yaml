@@ -19,10 +19,22 @@ embedding:
   batch_size: 32
 
 retrieval:
+  # dense uses the vector store alone, hybrid adds BM25 and fuses the ranks.
+  mode: hybrid
   top_k: 5
-  # Cosine similarity, so a value in [-1, 1]. Chunks below this are dropped
-  # before the answer is generated.
+  # Taken from each retriever before fusion, then narrowed back to top_k.
+  candidates: 20
+  # Checked against the rerank probability, or the cosine similarity when
+  # reranking is off. Below this the pipeline says it cannot answer.
   min_score: 0.25
+  # Rank-fusion constant. Higher flattens the weight given to the top ranks.
+  rrf_k: 60
+  # Adjacent chunks pulled in around each hit, to repair split sentences.
+  neighbour_window: 1
+
+rerank:
+  enabled: true
+  model: cross-encoder/ms-marco-MiniLM-L-6-v2
 
 llm:
   provider: anthropic

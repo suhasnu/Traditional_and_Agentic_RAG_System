@@ -65,3 +65,35 @@ def chunks():
         Chunk("doc.pdf#1", "recurrent neural network language model", {"source": "doc.pdf", "page": 3}),
         Chunk("notes.txt#0", "machine learning is a field of study", {"source": "notes.txt"}),
     ]
+
+
+class FakeReranker:
+    """Scores by word overlap, so reranking is testable without a model."""
+
+    def rerank(self, query, results, top_n=None):
+        query_terms = set(query.lower().split())
+        for result in results:
+            terms = set(result.chunk.text.lower().split())
+            overlap = len(query_terms & terms) / max(len(query_terms), 1)
+            result.components["rerank"] = overlap
+            result.score = overlap
+        ordered = sorted(results, key=lambda r: r.score, reverse=True)
+        return ordered[:top_n] if top_n else ordered
+
+
+@pytest.fixture
+def reranker():
+    return FakeReranker()
+
+
+@pytest.fixture
+def split_chunks():
+    """Two chunks where a sentence was cut at the boundary."""
+    return [
+        Chunk("paper.pdf#0", "an attention function maps a query and a set of key value pairs to an output",
+              {"source": "paper.pdf", "page": 2, "chunk_index": 0}),
+        Chunk("paper.pdf#1", "the output is computed as a weighted sum of the values",
+              {"source": "paper.pdf", "page": 2, "chunk_index": 1}),
+        Chunk("other.txt#0", "unrelated text about gardening",
+              {"source": "other.txt", "chunk_index": 0}),
+    ]

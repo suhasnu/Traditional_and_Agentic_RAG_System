@@ -34,8 +34,20 @@ def cmd_build_index(args) -> None:
 def cmd_ask(args) -> None:
     from .pipelines.traditional import TraditionalRAG
 
-    rag = TraditionalRAG.from_config(load_config())
-    print(rag.ask(" ".join(args.question), top_k=args.top_k))
+    config = load_config()
+    if args.mode:
+        config.retrieval.mode = args.mode
+    if args.no_rerank:
+        config.rerank.enabled = False
+
+    rag = TraditionalRAG.from_config(config)
+    answer = rag.ask(" ".join(args.question), top_k=args.top_k)
+    print(answer)
+    if args.show_scores:
+        print("\nRetrieved:")
+        for i, result in enumerate(answer.retrieved, start=1):
+            parts = ", ".join(f"{k}={v:.4f}" for k, v in sorted(result.components.items()))
+            print(f"  [{i}] {result.chunk.citation():<32} {parts}")
 
 
 def cmd_agent(args) -> None:
@@ -56,6 +68,9 @@ def main() -> None:
     ask = subparsers.add_parser("ask", help="answer a question with the traditional pipeline")
     ask.add_argument("question", nargs="+")
     ask.add_argument("--top-k", type=int, default=None)
+    ask.add_argument("--mode", choices=["dense", "hybrid"], default=None, help="override the configured retrieval mode")
+    ask.add_argument("--no-rerank", action="store_true", help="skip the cross-encoder reranker")
+    ask.add_argument("--show-scores", action="store_true", help="print the per-retriever scores of each chunk")
     ask.set_defaults(func=cmd_ask)
 
     agent = subparsers.add_parser("agent", help="answer a question with the agentic pipeline")

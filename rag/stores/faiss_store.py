@@ -43,6 +43,9 @@ class FaissVectorStore:
     def exists_on_disk(self) -> bool:
         return (self.persist_dir / INDEX_FILE).exists() and (self.persist_dir / CHUNKS_FILE).exists()
 
+    def all_chunks(self) -> List[Chunk]:
+        return list(self.chunks)
+
     def build(self, chunks: Sequence[Chunk]) -> None:
         import faiss
 

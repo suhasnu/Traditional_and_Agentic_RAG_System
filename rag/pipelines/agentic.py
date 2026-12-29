@@ -48,6 +48,7 @@ class AgenticRAG:
     def from_config(cls, config: Optional[Config] = None) -> "AgenticRAG":
         from ..embeddings import build_embedder
         from ..llm import build_llm
+        from ..retrieval.factory import build_retriever
         from ..stores.factory import build_store
 
         config = config or load_config()
@@ -57,7 +58,8 @@ class AgenticRAG:
         store = build_store(config, embedder)
         store.load()
         llm = build_llm(config.llm.provider, config.llm.model, config.llm.temperature, config.llm.max_tokens)
-        return cls(store, llm, config.retrieval.top_k, config.retrieval.min_score)
+        retriever = build_retriever(config, store)
+        return cls(retriever, llm, config.retrieval.top_k, config.retrieval.min_score)
 
     def _decide(self, state: AgentState) -> AgentState:
         question = state["question"].lower()

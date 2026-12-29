@@ -37,8 +37,19 @@ class EmbeddingConfig:
 
 @dataclass
 class RetrievalConfig:
+    mode: str = "hybrid"
     top_k: int = 5
+    # Fetched from each retriever before fusion, then narrowed back to top_k.
+    candidates: int = 20
     min_score: float = 0.25
+    rrf_k: int = 60
+    neighbour_window: int = 1
+
+
+@dataclass
+class RerankConfig:
+    enabled: bool = True
+    model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 
 @dataclass
@@ -64,6 +75,7 @@ class Config:
     store: StoreConfig = None
     embedding: EmbeddingConfig = None
     retrieval: RetrievalConfig = None
+    rerank: RerankConfig = None
     llm: LLMConfig = None
     logging: LoggingConfig = None
 
@@ -72,6 +84,7 @@ class Config:
         self.store = self.store or StoreConfig()
         self.embedding = self.embedding or EmbeddingConfig()
         self.retrieval = self.retrieval or RetrievalConfig()
+        self.rerank = self.rerank or RerankConfig()
         self.llm = self.llm or LLMConfig()
         self.logging = self.logging or LoggingConfig()
 
@@ -81,6 +94,7 @@ _SECTIONS = {
     "store": StoreConfig,
     "embedding": EmbeddingConfig,
     "retrieval": RetrievalConfig,
+    "rerank": RerankConfig,
     "llm": LLMConfig,
     "logging": LoggingConfig,
 }

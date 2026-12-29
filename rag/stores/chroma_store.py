@@ -44,6 +44,17 @@ class ChromaVectorStore:
     def exists_on_disk(self) -> bool:
         return self.collection.count() > 0
 
+    def all_chunks(self) -> List[Chunk]:
+        response = self.collection.get(include=["documents", "metadatas"])
+        return [
+            Chunk(chunk_id=chunk_id, text=text or "", metadata=dict(metadata or {}))
+            for chunk_id, text, metadata in zip(
+                response.get("ids") or [],
+                response.get("documents") or [],
+                response.get("metadatas") or [],
+            )
+        ]
+
     def build(self, chunks: Sequence[Chunk]) -> None:
         if not chunks:
             raise ValueError("No chunks to index")
