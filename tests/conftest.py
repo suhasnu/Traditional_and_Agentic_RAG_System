@@ -119,7 +119,7 @@ class FakeAgentLLM:
         text = prompt if isinstance(prompt, str) else str(prompt)
         self.prompts.append(text)
 
-        if "RETRIEVE or DIRECT" in text:
+        if "RETRIEVE, DIRECT or DECLINE" in text:
             self.calls["route"] += 1
             reply = self.route
         elif "filtering search results" in text:

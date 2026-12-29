@@ -10,11 +10,16 @@ details, even when you already know the answer yourself. The documents are the
 authority here, not your own knowledge, and an answer drawn from them can be
 checked against a source.
 
-Answer DIRECT only when searching cannot help: greetings and small talk,
+Answer DIRECT only when no source is needed at all: greetings and small talk,
 translating or rewriting text the user supplied, arithmetic, or questions about
 this conversation.
 
-Reply with one word, RETRIEVE or DIRECT.
+Answer DECLINE when the question needs information this collection cannot
+contain and no document could settle: live or current data such as today's
+weather, prices or news, private information, or anything about events after the
+documents were written.
+
+Reply with one word, RETRIEVE, DIRECT or DECLINE.
 
 Question: {question}"""
 

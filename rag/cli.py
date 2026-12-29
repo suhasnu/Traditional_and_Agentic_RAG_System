@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+from collections import Counter
 from pathlib import Path
 
 from .config import load_config
@@ -69,7 +70,7 @@ def cmd_agent(args) -> None:
 
 
 def cmd_evaluate(args) -> None:
-    from .evaluation.dataset import load_dataset
+    from .evaluation.dataset import load_datasets
     from .evaluation.runner import (
         RETRIEVAL_SETUPS,
         apply_overrides,
@@ -80,8 +81,10 @@ def cmd_evaluate(args) -> None:
     )
 
     base = load_config()
-    examples = load_dataset(args.dataset)
-    log.info("Loaded %d questions from %s", len(examples), args.dataset)
+    examples = load_datasets(args.dataset)
+    by_provenance = Counter(e.provenance for e in examples)
+    log.info("Loaded %d questions from %s (%s)", len(examples), ", ".join(args.dataset),
+             ", ".join(f"{n} {kind}" for kind, n in sorted(by_provenance.items())))
 
     results = []
     if not args.answers_only:
@@ -138,7 +141,9 @@ def main() -> None:
     agent.set_defaults(func=cmd_agent)
 
     evaluate = subparsers.add_parser("evaluate", help="score retrieval and answers against the question set")
-    evaluate.add_argument("--dataset", default="evaluation/questions.json")
+    evaluate.add_argument("--dataset", nargs="+",
+                          default=["evaluation/questions.json", "evaluation/generated.json"],
+                          help="one or more question files, merged")
     evaluate.add_argument("--setup", choices=["dense", "hybrid", "hybrid+rerank"], default=None,
                           help="evaluate one retrieval setup instead of all three")
     evaluate.add_argument("--answers", action="store_true",

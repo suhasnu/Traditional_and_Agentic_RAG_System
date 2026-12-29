@@ -52,6 +52,18 @@ def parse_score(reply: str) -> float:
     return max(0.0, min(1.0, float(match.group()) / 10.0))
 
 
+REFUSAL = """Decide whether a response declines to answer.
+
+Reply YES if it says it cannot answer, that the information is not available,
+not in the provided documents, or that it would need a source it does not have.
+Reply NO if it attempts an answer to the question, even a partial or hedged one.
+
+Reply with one word.
+
+Response:
+{answer}"""
+
+
 class LLMJudge:
     def __init__(self, llm: Any):
         self.llm = llm
@@ -63,6 +75,16 @@ class LLMJudge:
 
         reply = text_of(self.llm.invoke(FAITHFULNESS.format(context=format_context(retrieved), answer=answer)))
         return parse_score(reply)
+
+    def refuses(self, answer: str) -> bool:
+        """Whether the response declines, rather than merely citing no source.
+
+        A pipeline that routes a question away from the documents and answers
+        from the model's own knowledge has not refused, even though it cites
+        nothing, so the absence of sources cannot be the test on its own.
+        """
+        reply = text_of(self.llm.invoke(REFUSAL.format(answer=answer)))
+        return reply.strip().upper().startswith("YES")
 
     def relevance(self, question: str, answer: str) -> float:
         reply = text_of(self.llm.invoke(RELEVANCE.format(question=question, answer=answer)))

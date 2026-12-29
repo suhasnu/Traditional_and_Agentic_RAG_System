@@ -93,7 +93,7 @@ def test_corpus_listing_is_given_to_the_router(tmp_path, embedder, chunks):
     agent = _agent(tmp_path, embedder, llm, chunks, corpus_description=describe_corpus(chunks))
     agent.ask("what is machine learning")
 
-    route_prompt = next(p for p in llm.prompts if "RETRIEVE or DIRECT" in p)
+    route_prompt = next(p for p in llm.prompts if "RETRIEVE, DIRECT or DECLINE" in p)
     assert "doc.pdf" in route_prompt
     assert "notes.txt" in route_prompt
 
@@ -113,3 +113,34 @@ def test_describe_corpus_truncates_a_large_collection():
 
     assert description.count("\n") == 25
     assert "and 5 more files" in description
+
+
+def test_decline_route_answers_from_nothing(tmp_path, embedder, chunks):
+    llm = FakeAgentLLM(route="DECLINE")
+    answer = _agent(tmp_path, embedder, llm, chunks).ask("What is the weather next week?")
+
+    assert "cannot contain" in answer.answer
+    assert answer.sources == []
+    assert llm.calls["answer"] == 0
+    assert llm.calls["grade"] == 0
+
+
+def test_direct_answers_say_they_used_no_documents(tmp_path, embedder, chunks):
+    llm = FakeAgentLLM(route="DIRECT")
+    answer = _agent(tmp_path, embedder, llm, chunks).ask("Translate hello into German")
+
+    assert "not from the indexed documents" in answer.answer
+
+
+def test_grounded_answers_carry_no_such_note(tmp_path, embedder, chunks):
+    llm = FakeAgentLLM(grade="1")
+    answer = _agent(tmp_path, embedder, llm, chunks).ask("what is machine learning")
+
+    assert "not from the indexed documents" not in answer.answer
+
+
+def test_an_unrecognised_route_reply_retrieves(tmp_path, embedder, chunks):
+    llm = FakeAgentLLM(route="I would suggest looking it up", grade="1")
+    answer = _agent(tmp_path, embedder, llm, chunks).ask("what is machine learning")
+
+    assert answer.sources

@@ -60,9 +60,11 @@ def evaluate_retrieval(
         results = retriever.search(example.question, top_k=top_k, min_score=config.retrieval.min_score)
 
         if example.unanswerable:
-            refused = len(results) == 0
-            refusals.append(1.0 if refused else 0.0)
-            per_question.append({"id": example.id, "unanswerable": True, "refused": refused})
+            # For retrieval alone the only available signal is whether anything
+            # cleared the threshold. Named for what it measures.
+            empty = len(results) == 0
+            refusals.append(1.0 if empty else 0.0)
+            per_question.append({"id": example.id, "unanswerable": True, "no_results": empty})
             continue
 
         flags = relevance_flags(results, example.relevant, page_tolerance)
@@ -88,7 +90,7 @@ def evaluate_retrieval(
         f"precision@{top_k}": mean(precisions),
     }
     if refusals:
-        metrics["refusal_accuracy"] = mean(refusals)
+        metrics["empty_on_unanswerable"] = mean(refusals)
     return SetupResult(name=config.retrieval.mode, metrics=metrics, per_question=per_question)
 
 
@@ -117,9 +119,14 @@ def evaluate_answers(
         answer = rag.ask(example.question)
 
         if example.unanswerable:
-            refused = not answer.sources
+            # Citing no source is not the same as declining, so ask the judge
+            # whether the response actually refuses.
+            refused = (not answer.sources) and judge.refuses(answer.answer)
             refusals.append(1.0 if refused else 0.0)
-            per_question.append({"id": example.id, "unanswerable": True, "refused": refused})
+            per_question.append(
+                {"id": example.id, "unanswerable": True, "refused": refused,
+                 "cited_sources": bool(answer.sources), "answer": answer.answer[:200]}
+            )
             continue
 
         faith = judge.faithfulness(answer.answer, answer.retrieved)
@@ -145,8 +152,12 @@ def format_table(results: Sequence[SetupResult]) -> str:
 
     header = "| setup | " + " | ".join(columns) + " |"
     divider = "| --- " * (len(columns) + 1) + "|"
+    # Retrieval and answer runs report different metrics, so a blank cell means
+    # "not measured here" rather than zero.
     rows = [
-        "| " + result.name + " | " + " | ".join(f"{result.metrics.get(c, float('nan')):.3f}" for c in columns) + " |"
+        "| " + result.name + " | "
+        + " | ".join(f"{result.metrics[c]:.3f}" if c in result.metrics else "-" for c in columns)
+        + " |"
         for result in results
     ]
     return "\n".join([header, divider, *rows])

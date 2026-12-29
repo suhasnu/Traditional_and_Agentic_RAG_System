@@ -1,0 +1,460 @@
+{
+  "note": "Generated from single chunks. The label is the chunk the question was written from, so it is correct by construction. These questions share vocabulary with their source passage and are therefore easier than questions asked cold.",
+  "questions": [
+    {
+      "id": "gen-001",
+      "question": "In the privacy-preserving important passage retrieval system, why does Alice outsource the retrieval process to a third party named Bob?",
+      "relevant": [
+        {
+          "source": "pdf/1407.5416v1-privacy-preserving-important-passage-retrieval.pdf",
+          "page": 3
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1407.5416v1-privacy-preserving-important-passage-retrieval.pdf#22"
+    },
+    {
+      "id": "gen-002",
+      "question": "In the normal-equations weight-correction method (JᵀJδ = −G) for training this network, what are the dimensions of the Jacobian matrix J, given S = KO residuals and M weights?",
+      "relevant": [
+        {
+          "source": "pdf/1609.04846v1-a-tutorial-about-random-neural-networks-in-supervised-learni.pdf",
+          "page": 15
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1609.04846v1-a-tutorial-about-random-neural-networks-in-supervised-learni.pdf#55"
+    },
+    {
+      "id": "gen-003",
+      "question": "In the evaluation of language identification systems from the first two DSL (Discriminating Similar Languages) shared tasks, which did human annotators find easier: identifying a text that is not in their own language or variety, or identifying a text that is?",
+      "relevant": [
+        {
+          "source": "pdf/1610.00031v1-discriminating-similar-languages-evaluations-and-exploration.pdf",
+          "page": 5
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1610.00031v1-discriminating-similar-languages-evaluations-and-exploration.pdf#39"
+    },
+    {
+      "id": "gen-004",
+      "question": "In the KDFM method, the adversarial loss is adapted from which existing objective function?",
+      "relevant": [
+        {
+          "source": "pdf/1812.00660v1-knowledge-distillation-with-feature-maps-for-image-classific.pdf",
+          "page": 4
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1812.00660v1-knowledge-distillation-with-feature-maps-for-image-classific.pdf#15"
+    },
+    {
+      "id": "gen-005",
+      "question": "In experiments fine-tuning BERT Base Cased, did models first fine-tuned on the union of six in-domain training sets achieve higher Exact Match scores than models fine-tuned only on their single in-domain set?",
+      "relevant": [
+        {
+          "source": "pdf/1912.02145v1-an-exploration-of-data-augmentation-and-sampling-techniques-.pdf",
+          "page": 1
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1912.02145v1-an-exploration-of-data-augmentation-and-sampling-techniques-.pdf#9"
+    },
+    {
+      "id": "gen-006",
+      "question": "In the classification experiments combining the proposed KD method with RKD-DA and Hinton's KD, what Tiny ImageNet student accuracy did the three-way combination (ours KD + HKD + RKD-DA) reach?",
+      "relevant": [
+        {
+          "source": "pdf/2004.08116v1-triplet-loss-for-knowledge-distillation.pdf",
+          "page": 5
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2004.08116v1-triplet-loss-for-knowledge-distillation.pdf#31"
+    },
+    {
+      "id": "gen-007",
+      "question": "In the GPU kernel distribution comparison between ResNet-50 and three popular GNNs in this graph neural network paper, what operation is said to dominate CNN computation, and how is it implemented on GPU?",
+      "relevant": [
+        {
+          "source": "pdf/2009.00804v2-architectural-implications-of-graph-neural-networks.pdf",
+          "page": 0
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2009.00804v2-architectural-implications-of-graph-neural-networks.pdf#3"
+    },
+    {
+      "id": "gen-008",
+      "question": "What do Papakyriakopoulos, Hegelich, Serrano, and Marco find about the relationship between biases in word embeddings and their input training data?",
+      "relevant": [
+        {
+          "source": "pdf/2010.16228v2-thy-algorithm-shalt-not-bear-false-witness-an-evaluation-of-.pdf",
+          "page": 2
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2010.16228v2-thy-algorithm-shalt-not-bear-false-witness-an-evaluation-of-.pdf#9"
+    },
+    {
+      "id": "gen-009",
+      "question": "In the SBERT sentence-embedding experiments with supervised contrastive learning (SCL) regularization, which configuration achieves the highest overall Avg. score, and what is that score?",
+      "relevant": [
+        {
+          "source": "pdf/2106.04791v1-sentence-embeddings-using-supervised-contrastive-learning.pdf",
+          "page": 4
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2106.04791v1-sentence-embeddings-using-supervised-contrastive-learning.pdf#20"
+    },
+    {
+      "id": "gen-010",
+      "question": "In GraphFPN, which existing attention mechanism is adopted as the spatial attention shared by the contextual and hierarchical layers?",
+      "relevant": [
+        {
+          "source": "pdf/2108.00580v3-graphfpn-graph-feature-pyramid-network-for-object-detection.pdf",
+          "page": 3
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2108.00580v3-graphfpn-graph-feature-pyramid-network-for-object-detection.pdf#24"
+    },
+    {
+      "id": "gen-011",
+      "question": "In the related-work discussion of Multiple Negative Ranking for training Dot-Product Scoring Models, which 2017 work applied the method to ranking natural language responses to emails?",
+      "relevant": [
+        {
+          "source": "pdf/2110.15725v1-batch-softmax-contrastive-loss-for-pairwise-sentence-scoring.pdf",
+          "page": 1
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2110.15725v1-batch-softmax-contrastive-loss-for-pairwise-sentence-scoring.pdf#5"
+    },
+    {
+      "id": "gen-012",
+      "question": "What vector dimensionality was found to give the best Romanian word embeddings from the ReTeRom project when trained on word forms from the CoRoLa corpus?",
+      "relevant": [
+        {
+          "source": "pdf/2111.10750v1-more-romanian-word-embeddings-from-the-reterom-project.pdf",
+          "page": 2
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2111.10750v1-more-romanian-word-embeddings-from-the-reterom-project.pdf#9"
+    },
+    {
+      "id": "gen-013",
+      "question": "In the deep learning futures trading study, what limit does the winsorisation impose on the data, and what half-life is used for the exponentially weighted moving statistics?",
+      "relevant": [
+        {
+          "source": "pdf/2112.08534v3-trading-with-the-momentum-transformer-an-intelligent-and-int.pdf",
+          "page": 14
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2112.08534v3-trading-with-the-momentum-transformer-an-intelligent-and-int.pdf#70"
+    },
+    {
+      "id": "gen-014",
+      "question": "In the Dalorex architecture, why do the authors focus on push-based graph algorithms rather than pull-based ones?",
+      "relevant": [
+        {
+          "source": "pdf/2207.13219v4-dalorex-a-data-local-program-execution-and-architecture-for-.pdf",
+          "page": 2
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2207.13219v4-dalorex-a-data-local-program-execution-and-architecture-for-.pdf#17"
+    },
+    {
+      "id": "gen-015",
+      "question": "In the student-teacher segmentation setup that uses ClassMix augmentation, which losses are applied to the fused feature map and to the classifier output, respectively?",
+      "relevant": [
+        {
+          "source": "pdf/2208.14227v2-cluda-contrastive-learning-in-unsupervised-domain-adaptation.pdf",
+          "page": 3
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2208.14227v2-cluda-contrastive-learning-in-unsupervised-domain-adaptation.pdf#19"
+    },
+    {
+      "id": "gen-016",
+      "question": "In the DiNAT-T dilation study (Table 12), what ImageNet top-1 accuracy does the model reach when both training and testing use dilation values 8, 4, 2, 1?",
+      "relevant": [
+        {
+          "source": "pdf/2209.15001v3-dilated-neighborhood-attention-transformer.pdf",
+          "page": 10
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2209.15001v3-dilated-neighborhood-attention-transformer.pdf#63"
+    },
+    {
+      "id": "gen-017",
+      "question": "In the K. Wang et al. survey on remote sensing object detection, which early techniques are said to still profoundly influence modern detectors?",
+      "relevant": [
+        {
+          "source": "pdf/2302.10473v6-oriented-object-detection-in-optical-remote-sensing-images-u.pdf",
+          "page": 5
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2302.10473v6-oriented-object-detection-in-optical-remote-sensing-images-u.pdf#21"
+    },
+    {
+      "id": "gen-018",
+      "question": "Which LLM achieved the best performance with strong robustness on the PowerPoint Task Completion Robustness benchmark, among the 7 LLMs tested?",
+      "relevant": [
+        {
+          "source": "pdf/2403.03788v1-pptc-r-benchmark-towards-evaluating-the-robustness-of-large-.pdf",
+          "page": 2
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2403.03788v1-pptc-r-benchmark-towards-evaluating-the-robustness-of-large-.pdf#8"
+    },
+    {
+      "id": "gen-019",
+      "question": "In the tree-based retrieval framework that uses node expansion, how does the number of model calls change as tree depth increases, and why?",
+      "relevant": [
+        {
+          "source": "pdf/2404.14464v1-tree-of-reviews-a-tree-based-dynamic-iterative-retrieval-fra.pdf",
+          "page": 7
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2404.14464v1-tree-of-reviews-a-tree-based-dynamic-iterative-retrieval-fra.pdf#39"
+    },
+    {
+      "id": "gen-020",
+      "question": "What method do Fong, Li, Fong, Wong, and Tallón-Ballesteros use to predict future concentrations of air pollutants in Macau, as described in \"Predicting Concentration Levels of Air Pollutants by Transfer Learning and Recurrent Neural Network\"?",
+      "relevant": [
+        {
+          "source": "pdf/2502.01654v1-predicting-concentration-levels-of-air-pollutants-by-transfe.pdf",
+          "page": 0
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2502.01654v1-predicting-concentration-levels-of-air-pollutants-by-transfe.pdf#0"
+    },
+    {
+      "id": "gen-021",
+      "question": "In the Factually wearable scenario where Emma wrongly says a medication lowers blood pressure, what does Factually's feedback say the medication is actually used for?",
+      "relevant": [
+        {
+          "source": "pdf/2504.17204v1-factually-exploring-wearable-fact-checking-for-augmented-tru.pdf",
+          "page": 3
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2504.17204v1-factually-exploring-wearable-fact-checking-for-augmented-tru.pdf#14"
+    },
+    {
+      "id": "gen-022",
+      "question": "In the AR-RAG paper's qualitative analysis (Figure 4), which baseline model are the DAiD and FAiD outputs compared against?",
+      "relevant": [
+        {
+          "source": "pdf/2506.06962v3-ar-rag-autoregressive-retrieval-augmentation-for-image-gener.pdf",
+          "page": 7
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2506.06962v3-ar-rag-autoregressive-retrieval-augmentation-for-image-gener.pdf#36"
+    },
+    {
+      "id": "gen-023",
+      "question": "What backbone architecture does the paper \"On the Similarities of Embeddings in Contrastive Learning\" use for the CIFAR datasets, and how is it modified from the standard version?",
+      "relevant": [
+        {
+          "source": "pdf/2506.09781v2-on-the-similarities-of-embeddings-in-contrastive-learning.pdf",
+          "page": 29
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2506.09781v2-on-the-similarities-of-embeddings-in-contrastive-learning.pdf#279"
+    },
+    {
+      "id": "gen-024",
+      "question": "What is the name of the benchmark that the authors created to test LLMs on artist-related question answering using artist data from MusWikiDB, and which five categories were used to group its sections?",
+      "relevant": [
+        {
+          "source": "pdf/2507.23334v2-must-rag-musical-text-question-answering-with-retrieval-augm.pdf",
+          "page": 3
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2507.23334v2-must-rag-musical-text-question-answering-with-retrieval-augm.pdf#20"
+    },
+    {
+      "id": "gen-025",
+      "question": "In the human evaluation of text-to-speech models across six dimensions, what is the order of average human-TTS performance differences across the five grouped paralinguistic dimensions?",
+      "relevant": [
+        {
+          "source": "pdf/2510.22758v2-echomind-an-interrelated-multi-level-benchmark-for-evaluatin.pdf",
+          "page": 28
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2510.22758v2-echomind-an-interrelated-multi-level-benchmark-for-evaluatin.pdf#134"
+    },
+    {
+      "id": "gen-026",
+      "question": "How is the ExAccErr(l) metric defined as a percentage in terms of R(l) and lε(l), for measuring a student model's excess error from exposure bias?",
+      "relevant": [
+        {
+          "source": "pdf/2602.13567v1-distilllens-symmetric-knowledge-distillation-through-logit-l.pdf",
+          "page": 12
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2602.13567v1-distilllens-symmetric-knowledge-distillation-through-logit-l.pdf#65"
+    },
+    {
+      "id": "gen-027",
+      "question": "What percentage of MameLoshnLM's training tokens come from sources covered by institutional agreements, open and public-domain licenses, or applicable source terms?",
+      "relevant": [
+        {
+          "source": "pdf/2608.05850v2-mameloshnlm-yiddish-language-model-and-evaluation-benchmark.pdf",
+          "page": 10
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2608.05850v2-mameloshnlm-yiddish-language-model-and-evaluation-benchmark.pdf#53"
+    },
+    {
+      "id": "gen-028",
+      "question": "In the discussion of retrieval-augmented generation (RAG) models and keeping language models current, what do conventional model update methodologies frequently require?",
+      "relevant": [
+        {
+          "source": "pdf/Proposal.pdf",
+          "page": 1
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/Proposal.pdf#6"
+    },
+    {
+      "id": "gen-029",
+      "question": "This passage is from the Transformer paper (Vaswani et al., 2017). The question: how many sentence pairs were in the WMT 2014 English-German training dataset used to train the Transformer models?\n\nWhich dataset was used for training the Transformer's English-German models, and approximately how many sentence pairs did it contain?",
+      "relevant": [
+        {
+          "source": "pdf/attention.pdf",
+          "page": 6
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/attention.pdf#27"
+    },
+    {
+      "id": "gen-030",
+      "question": "In the neural network language model (NNLM) analysed in Mikolov et al.'s \"Efficient Estimation of Word Representations in Vector Space\", which term dominates the per-example training complexity Q?",
+      "relevant": [
+        {
+          "source": "pdf/embeddings.pdf",
+          "page": 2
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/embeddings.pdf#10"
+    },
+    {
+      "id": "gen-031",
+      "question": "In the YOLOv3 paper's speed/accuracy comparison on COCO, what mAP-50 score and inference time in milliseconds does YOLOv3-608 achieve?",
+      "relevant": [
+        {
+          "source": "pdf/objectdetection.pdf",
+          "page": 3
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/objectdetection.pdf#16"
+    },
+    {
+      "id": "gen-032",
+      "question": "In the section \"The Future of AI and ML,\" which modalities does the text say next-generation multimodal AI systems will process simultaneously?",
+      "relevant": [
+        {
+          "source": "text/ml_guide.txt"
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk text/ml_guide.txt#34"
+    },
+    {
+      "id": "gen-033",
+      "question": "In the privacy-preserving important passage retrieval setting, why do the authors say data encryption does not solve their problem?",
+      "relevant": [
+        {
+          "source": "pdf/1407.5416v1-privacy-preserving-important-passage-retrieval.pdf",
+          "page": 1
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1407.5416v1-privacy-preserving-important-passage-retrieval.pdf#9"
+    },
+    {
+      "id": "gen-034",
+      "question": "What slight modification to the gradient descent algorithm for recurrent neural networks was proposed in Basterrech and Rubino (2013b), and which parameters does it add as adjustable parameters in the training objective without changing the network topology or the algorithm's time complexity?",
+      "relevant": [
+        {
+          "source": "pdf/1609.04846v1-a-tutorial-about-random-neural-networks-in-supervised-learni.pdf",
+          "page": 12
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1609.04846v1-a-tutorial-about-random-neural-networks-in-supervised-learni.pdf#44"
+    },
+    {
+      "id": "gen-035",
+      "question": "In the related work on discriminating similar languages and dialects, which study is cited for Malay and Indonesian?",
+      "relevant": [
+        {
+          "source": "pdf/1610.00031v1-discriminating-similar-languages-evaluations-and-exploration.pdf",
+          "page": 0
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1610.00031v1-discriminating-similar-languages-evaluations-and-exploration.pdf#3"
+    },
+    {
+      "id": "gen-036",
+      "question": "What fundamental assumption about the views does Sridharan and Kakade (2008) identify as underlying multi-view learning?",
+      "relevant": [
+        {
+          "source": "pdf/1906.05651v1-representation-learning-for-words-and-entities.pdf",
+          "page": 30
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1906.05651v1-representation-learning-for-words-and-entities.pdf#60"
+    },
+    {
+      "id": "gen-037",
+      "question": "In the paraphrase-based question answering data augmentation pipeline that falls back on the Yu et al. (2018) heuristic, what similarity measure scores the overlap between original answer tokens and paraphrase tokens?",
+      "relevant": [
+        {
+          "source": "pdf/1912.02145v1-an-exploration-of-data-augmentation-and-sampling-techniques-.pdf",
+          "page": 3
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/1912.02145v1-an-exploration-of-data-augmentation-and-sampling-techniques-.pdf#19"
+    },
+    {
+      "id": "gen-038",
+      "question": "In the paper proposing metric learning for knowledge distillation, what loss did Hinton et al. use for the student model?",
+      "relevant": [
+        {
+          "source": "pdf/2004.08116v1-triplet-loss-for-knowledge-distillation.pdf",
+          "page": 0
+        }
+      ],
+      "provenance": "generated",
+      "note": "Written from chunk pdf/2004.08116v1-triplet-loss-for-knowledge-distillation.pdf#4"
+    }
+  ]
+}

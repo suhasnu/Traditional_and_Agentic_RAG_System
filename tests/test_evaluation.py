@@ -107,7 +107,9 @@ def test_retrieval_evaluation_scores_a_store(tmp_path, embedder, chunks):
 
     assert result.metrics["hit_rate@3"] == 1.0
     assert result.metrics["mrr"] == 1.0
-    assert "refusal_accuracy" in result.metrics
+    # Retrieval alone can only report that nothing cleared the threshold.
+    assert "empty_on_unanswerable" in result.metrics
+    assert "refusal_accuracy" not in result.metrics
 
 
 def test_table_lists_every_metric_column():
@@ -119,6 +121,17 @@ def test_table_lists_every_metric_column():
     ])
     assert "| setup | hit_rate@5 | mrr |" in table
     assert "0.750" in table
+
+
+def test_table_marks_metrics_a_setup_did_not_measure():
+    from rag.evaluation.runner import SetupResult
+
+    table = format_table([
+        SetupResult("dense", {"hit_rate@5": 0.5}),
+        SetupResult("agentic", {"faithfulness": 0.9}),
+    ])
+    assert "nan" not in table
+    assert "| dense | 0.500 | - |" in table
 
 
 def test_the_shipped_question_set_is_valid():
@@ -141,3 +154,90 @@ def test_ndcg_never_exceeds_one_when_several_chunks_match_one_label():
 
 def test_ndcg_penalises_relevant_results_further_down():
     assert ndcg([0, 1, 1, 0, 0], 1) < ndcg([1, 1, 0, 0, 0], 1)
+
+
+def test_provenance_defaults_to_hand_and_round_trips(tmp_path):
+    path = tmp_path / "q.json"
+    path.write_text(json.dumps({"questions": [
+        {"id": "a", "question": "?", "relevant": [{"source": "x.pdf"}]},
+        {"id": "b", "question": "?", "relevant": [{"source": "x.pdf"}], "provenance": "generated"},
+    ]}), encoding="utf-8")
+
+    examples = load_dataset(path)
+    assert examples[0].provenance == "hand"
+    assert examples[1].provenance == "generated"
+
+
+def test_judge_reads_a_refusal():
+    from rag.evaluation.judge import LLMJudge
+
+    class Reply:
+        def __init__(self, text):
+            self.content = text
+
+    class FixedLLM:
+        def __init__(self, text):
+            self.text = text
+
+        def invoke(self, prompt):
+            return Reply(self.text)
+
+    assert LLMJudge(FixedLLM("YES")).refuses("I cannot answer from these documents.")
+    assert not LLMJudge(FixedLLM("NO")).refuses("Hallo is hello in German.")
+
+
+def test_generated_question_sampling_spreads_across_sources():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from generate_questions import sample_chunks
+
+    chunks = (
+        [{"text": "x" * 700, "metadata": {"source": "big.pdf"}, "chunk_id": f"big#{i}"} for i in range(50)]
+        + [{"text": "y" * 700, "metadata": {"source": "small.txt"}, "chunk_id": "small#0"}]
+    )
+    picked = sample_chunks(chunks, count=6, min_chars=600, seed=1)
+    sources = {c["metadata"]["source"] for c in picked}
+
+    assert "small.txt" in sources
+    assert len(picked) == 6
+
+
+def test_short_chunks_are_not_sampled():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from generate_questions import sample_chunks
+
+    chunks = [{"text": "too short", "metadata": {"source": "a.pdf"}, "chunk_id": "a#0"}]
+    assert sample_chunks(chunks, count=3, min_chars=600, seed=1) == []
+
+
+def test_several_question_files_merge(tmp_path):
+    from rag.evaluation.dataset import load_datasets
+
+    a = tmp_path / "a.json"
+    b = tmp_path / "b.json"
+    a.write_text(json.dumps({"questions": [{"id": "x", "question": "?", "relevant": [{"source": "s"}]}]}), encoding="utf-8")
+    b.write_text(json.dumps({"questions": [
+        {"id": "x", "question": "duplicate", "relevant": [{"source": "s"}]},
+        {"id": "y", "question": "?", "relevant": [{"source": "s"}], "provenance": "generated"},
+    ]}), encoding="utf-8")
+
+    merged = load_datasets([a, b])
+    assert [e.id for e in merged] == ["x", "y"]
+    assert merged[0].question == "?"
+
+
+def test_the_shipped_generated_set_is_valid():
+    from pathlib import Path
+
+    path = Path("evaluation/generated.json")
+    if not path.exists():
+        pytest.skip("generated question set not built in this checkout")
+
+    examples = load_dataset(path)
+    assert all(e.provenance == "generated" for e in examples)
+    assert all(e.relevant for e in examples)

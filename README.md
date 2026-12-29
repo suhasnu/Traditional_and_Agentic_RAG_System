@@ -46,9 +46,10 @@ corrects itself:
 
 ```mermaid
 flowchart LR
-    Q["Question"] --> R{"Needs documents?"}
-    R -- no --> G["Generate"]
-    R -- yes --> S["Retrieve"]
+    Q["Question"] --> R{"Route"}
+    R -- no source needed --> G["Generate"]
+    R -- cannot be in the documents --> X["Decline"]
+    R -- search the documents --> S["Retrieve"]
     S --> D{"Grade each passage"}
     D -- too few relevant --> W["Rewrite query"]
     W --> S
@@ -56,6 +57,13 @@ flowchart LR
     G --> C{"Supported by context?"}
     C --> A["Answer"]
 ```
+
+Routing has three outcomes, not two. A question needing live data, today's
+weather or a current price, is declined rather than answered from the model's
+own knowledge, because a document collection cannot hold it. A question that
+needs no source at all, a translation or a greeting, is answered directly and
+labelled as not coming from the documents, so a citation-free answer is never
+mistaken for a grounded one.
 
 The routing, grading, rewriting and checking run on the cheap model, the answer
 on the main one. The retry loop is bounded by `agent.max_attempts`, and a
@@ -190,11 +198,19 @@ its context, and relevance, whether it addresses the question.
 The corpus is 36 arXiv papers plus the sample text files, 3,135 chunks, built
 by `scripts/fetch_corpus.py`.
 
-| setup | hit_rate@5 | recall@5 | mrr | ndcg@5 | precision@5 | refusal accuracy |
-| --- | --- | --- | --- | --- | --- | --- |
-| dense | 0.786 | 0.786 | 0.639 | 0.666 | 0.361 | 0.333 |
-| hybrid | 0.786 | 0.786 | 0.655 | 0.679 | 0.371 | 0.333 |
-| hybrid + rerank | 0.857 | 0.821 | 0.667 | 0.686 | 0.393 | 0.333 |
+| setup | hit_rate@5 | recall@5 | mrr | ndcg@5 | precision@5 |
+| --- | --- | --- | --- | --- | --- |
+| dense | 0.643 | 0.643 | 0.607 | 0.607 | 0.332 |
+| hybrid | 0.786 | 0.786 | 0.607 | 0.643 | 0.371 |
+| hybrid + rerank | 0.857 | 0.821 | 0.679 | 0.691 | 0.382 |
+
+Hybrid is 14 points of hit rate ahead of dense, and the reason is worth
+knowing. Three questions name the paper they ask about, because a corpus with
+thirty transformer papers makes "which optimizer did the Transformer authors
+use" ambiguous. Those extra words dilute the question embedding and dense
+retrieval got worse, while BM25 matches the title exactly and recovers them.
+Verbose, specific questions are exactly where a keyword retriever earns its
+place.
 
 ### Why the corpus size changed the answer
 
@@ -218,29 +234,21 @@ anything about retrieval.
 
 | pipeline | faithfulness | answer relevance | refusal accuracy |
 | --- | --- | --- | --- |
-| traditional | 0.929 | 0.893 | 0.333 |
-| agentic | 0.886 | 0.850 | 1.000 |
+| traditional | 0.943 | 0.886 | 0.333 |
+| agentic | 0.950 | 0.936 | 0.667 |
 
-The agent handles all three unanswerable questions and the traditional pipeline
-handles one, because the grader rejects passages that are merely on topic. It
-pays for that with a small drop in faithfulness and relevance: on one
-answerable question the grader rejected every passage twice and refused a
-question the corpus does answer. The agent trades recall for precision, which
-suits a document QA system but is a trade rather than a free win. It also costs
-roughly twice the API calls per question.
+The agent is ahead on all three. It refuses two of the three unanswerable
+questions against the traditional pipeline's one, because the grader rejects
+passages that are merely on topic, and a similarity threshold cannot do that:
+at this corpus size something is always on the topic. A question about next
+week's weather matches a momentum-transformer paper on time series, and one
+about cost per token matches papers on model efficiency.
 
-Refusal accuracy here is a weak measure, and the honest reading is narrower
-than the number. It counts an answer with no sources as a refusal, so a
-question the router sent straight to the model also scores as correct even
-though the system did answer it. Tightening that is on the roadmap.
-
-Refusal accuracy moved the other way, from 1.000 to 0.333. Two of the three
-unanswerable questions now retrieve something: a question about next week's
-weather matches a momentum-transformer paper on time series, and one about
-cost per token matches papers on model efficiency. A similarity threshold
-measures whether a passage is on the same topic, not whether it answers the
-question, and at this corpus size something is always on the topic. The LLM
-grader in the agentic pipeline is the part that can tell the difference.
+Refusal accuracy is measured by asking a judge whether the response actually
+declines, rather than by checking that it cited no source. Those are not the
+same thing: a question routed away from the documents cites nothing and is
+still an answer. An earlier version of this metric used the weaker test and
+reported 1.000 for the agent, which was wrong.
 
 The question set has 14 answerable questions, so one question is worth about
 seven points of hit rate, and the gap between dense and hybrid is small enough

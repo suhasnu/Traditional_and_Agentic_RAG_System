@@ -34,6 +34,14 @@ def describe_corpus(chunks: Sequence[Any], limit: int = 25) -> str:
     return "\n".join(lines)
 
 
+DECLINE_MESSAGE = (
+    "This question needs information the indexed documents cannot contain, such as "
+    "current data or events after they were written, so there is nothing here to "
+    "answer it from."
+)
+
+DIRECT_NOTE = "\n\n(Answered from general knowledge, not from the indexed documents.)"
+
 UNSUPPORTED_NOTE = (
     "\n\nNote: parts of this answer could not be confirmed against the retrieved "
     "passages, so treat it with care."
@@ -42,6 +50,7 @@ UNSUPPORTED_NOTE = (
 
 class AgentState(TypedDict, total=False):
     question: str
+    route: str
     query: str
     documents: List[ScoredChunk]
     answer: str
@@ -136,20 +145,27 @@ class AgenticRAG:
     def _route(self, state: AgentState) -> AgentState:
         question = state["question"]
         if not self.llm_routing:
-            return {**state, "needs_retrieval": True, "query": question,
+            return {**state, "needs_retrieval": True, "route": "retrieve", "query": question,
                     "trace": self._note(state, "Routing off, retrieving")}
 
         reply = _text_of(
             self.fast_llm.invoke(prompts.ROUTE.format(question=question, corpus=self.corpus_description))
-        )
+        ).upper()
         # Anything unparseable retrieves: answering from the documents when they
         # were not needed is cheaper than answering without them when they were.
-        needs_retrieval = "DIRECT" not in reply.upper()
+        if "DECLINE" in reply:
+            route = "decline"
+        elif "DIRECT" in reply:
+            route = "direct"
+        else:
+            route = "retrieve"
+
         return {
             **state,
-            "needs_retrieval": needs_retrieval,
+            "route": route,
+            "needs_retrieval": route == "retrieve",
             "query": question,
-            "trace": self._note(state, f"Route: {'retrieve' if needs_retrieval else 'direct'}"),
+            "trace": self._note(state, f"Route: {route}"),
         }
 
     def _retrieve(self, state: AgentState) -> AgentState:
@@ -190,6 +206,9 @@ class AgenticRAG:
         return {**state, "query": query, "trace": self._note(state, f"Rewrote query as '{query}'")}
 
     def _generate(self, state: AgentState) -> AgentState:
+        if state.get("route") == "decline":
+            return {**state, "answer": DECLINE_MESSAGE, "grounded": True}
+
         documents = state.get("documents") or []
         if state.get("needs_retrieval") and not documents:
             return {**state, "answer": NO_CONTEXT_MESSAGE, "grounded": True,
@@ -202,7 +221,12 @@ class AgenticRAG:
         else:
             prompt = prompts.DIRECT_ANSWER.format(question=state["question"])
 
-        return {**state, "answer": _text_of(self.llm.invoke(prompt))}
+        answer = _text_of(self.llm.invoke(prompt))
+        # An answer that used no documents says so, so a reader is never left
+        # assuming a citation-free answer came from the collection.
+        if not documents:
+            answer += DIRECT_NOTE
+        return {**state, "answer": answer}
 
     def _check(self, state: AgentState) -> AgentState:
         documents = state.get("documents") or []
@@ -224,7 +248,7 @@ class AgenticRAG:
         }
 
     def _route_edge(self, state: AgentState) -> str:
-        return "retrieve" if state.get("needs_retrieval") else "generate"
+        return "retrieve" if state.get("route") == "retrieve" else "generate"
 
     def _after_grade(self, state: AgentState) -> str:
         documents = state.get("documents") or []
@@ -256,7 +280,8 @@ class AgenticRAG:
 
     def ask(self, question: str) -> Answer:
         result = self.graph.invoke(
-            {"question": question, "query": question, "documents": [], "answer": "", "attempts": 0, "trace": []}
+            {"question": question, "query": question, "documents": [], "answer": "",
+             "attempts": 0, "trace": [], "route": "retrieve"}
         )
         documents = result.get("documents") or []
         return Answer(

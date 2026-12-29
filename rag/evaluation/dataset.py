@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 DEFAULT_DATASET = Path("evaluation/questions.json")
 
@@ -33,6 +33,8 @@ class QAExample:
     # True for questions the corpus cannot answer. These score refusal, not recall.
     unanswerable: bool = False
     note: str = ""
+    # "hand" or "generated", so a result can be read separately for each.
+    provenance: str = "hand"
 
     @classmethod
     def from_dict(cls, raw: Dict[str, Any]) -> "QAExample":
@@ -42,6 +44,7 @@ class QAExample:
             relevant=[Relevant(**item) for item in raw.get("relevant", [])],
             unanswerable=bool(raw.get("unanswerable", False)),
             note=raw.get("note", ""),
+            provenance=raw.get("provenance", "hand"),
         )
 
 
@@ -51,3 +54,16 @@ def load_dataset(path: str | Path = DEFAULT_DATASET) -> List[QAExample]:
         raise FileNotFoundError(f"No question set at {path}")
     raw = json.loads(path.read_text(encoding="utf-8"))
     return [QAExample.from_dict(item) for item in raw["questions"]]
+
+
+def load_datasets(paths: Sequence[str | Path]) -> List[QAExample]:
+    """Several question files as one set, keeping the first of any repeated id."""
+    examples: List[QAExample] = []
+    seen = set()
+    for path in paths:
+        for example in load_dataset(path):
+            if example.id in seen:
+                continue
+            seen.add(example.id)
+            examples.append(example)
+    return examples
