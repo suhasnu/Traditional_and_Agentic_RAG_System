@@ -52,15 +52,22 @@ def cmd_ask(args) -> None:
 
 
 def cmd_agent(args) -> None:
-    from .pipelines.agentic import AgenticRAG
-
     config = load_config()
     if args.no_grade:
         config.agent.grade_documents = False
     if args.no_check:
         config.agent.check_groundedness = False
 
-    answer = AgenticRAG.from_config(config).ask(" ".join(args.question))
+    if args.style == "tools":
+        from .pipelines.tool_agent import ToolCallingRAG
+
+        pipeline = ToolCallingRAG.from_config(config)
+    else:
+        from .pipelines.agentic import AgenticRAG
+
+        pipeline = AgenticRAG.from_config(config)
+
+    answer = pipeline.ask(" ".join(args.question))
     if args.show_trace and answer.trace:
         print("Trace:")
         for step in answer.trace:
@@ -107,7 +114,7 @@ def cmd_evaluate(args) -> None:
 
         judge_llm = build_llm(base.llm.provider, base.llm.fast_model or base.llm.model,
                               base.llm.temperature, base.llm.max_tokens)
-        for pipeline in ("traditional", "agentic"):
+        for pipeline in args.pipelines:
             log.info("Evaluating answers: %s", pipeline)
             results.append(evaluate_answers(examples, base, judge_llm, pipeline))
 
@@ -135,6 +142,8 @@ def main() -> None:
 
     agent = subparsers.add_parser("agent", help="answer a question with the agentic pipeline")
     agent.add_argument("question", nargs="+")
+    agent.add_argument("--style", choices=["graph", "tools"], default="graph",
+                       help="graph: the fixed corrective loop. tools: the model picks its own tools.")
     agent.add_argument("--show-trace", action="store_true", help="print the decisions the agent made")
     agent.add_argument("--no-grade", action="store_true", help="skip relevance grading of retrieved chunks")
     agent.add_argument("--no-check", action="store_true", help="skip the groundedness check on the answer")
@@ -148,6 +157,9 @@ def main() -> None:
                           help="evaluate one retrieval setup instead of all three")
     evaluate.add_argument("--answers", action="store_true",
                           help="also score answers with an LLM judge, which costs API calls")
+    evaluate.add_argument("--pipelines", nargs="+", default=["traditional", "agentic"],
+                          choices=["traditional", "agentic", "tools"],
+                          help="which answer pipelines to score")
     evaluate.add_argument("--answers-only", action="store_true", help="skip the retrieval metrics")
     evaluate.add_argument("--save", action="store_true", help="write a report to evaluation/results/")
     evaluate.set_defaults(func=cmd_evaluate)

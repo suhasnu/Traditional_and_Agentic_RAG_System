@@ -69,6 +69,34 @@ The routing, grading, rewriting and checking run on the cheap model, the answer
 on the main one. The retry loop is bounded by `agent.max_attempts`, and a
 failed groundedness check adds a warning to the answer rather than hiding it.
 
+### Two kinds of agent
+
+The graph pipeline above decides *for* the model: retrieve, grade, rewrite if
+needed, generate, check. A second pipeline hands the model three tools and lets
+it decide for itself:
+
+| tool | what it does |
+| --- | --- |
+| `search_documents(query, top_k)` | numbered passages with source and page |
+| `list_sources()` | every document in the collection |
+| `read_page(source, page)` | the full text of one page, when a passage is cut off |
+
+It runs a loop: the model calls tools, the results go back into the
+conversation, and it stops when it answers. A step budget guards against a
+model that keeps searching, and a failed call is reported back to the model
+rather than ending the run, so it can correct a bad argument the way a person
+would.
+
+```bash
+python -m rag.cli agent "What is the attention mechanism?" --style tools --show-trace
+```
+
+The graph is predictable and cheap: a fixed number of calls, and every decision
+inspectable. The tool loop is flexible and not predictable: it can look
+something up, notice the passage is truncated and read the whole page, which
+the graph cannot do. Which is better is a question for the evaluation harness,
+not for an opinion.
+
 ## Project structure
 
 ```
@@ -82,11 +110,12 @@ rag/
 ├── ingest/            # file loaders and chunking
 ├── stores/            # FAISS and ChromaDB behind one protocol
 ├── retrieval/         # BM25, rank fusion, reranking, neighbour expansion
-├── pipelines/         # traditional and agentic, with decision schemas
+├── tools/             # the tools the tool-calling agent can call
+├── pipelines/         # traditional, agentic graph, tool-calling agent
 └── evaluation/        # question set, retrieval metrics, LLM judge
 evaluation/            # the labelled questions and saved reports
 data/                  # sample PDFs and text files
-tests/                 # 105 tests, no model download needed
+tests/                 # 119 tests, no model download needed
 ```
 
 ## Getting started
@@ -282,8 +311,9 @@ corpus discuss transformers.
 
 ## Roadmap
 
-- Tighten refusal accuracy so a directly routed answer does not count as a refusal.
-- Grow the question set to match the corpus, and fix the two questions that became ambiguous once thirty papers discussed transformers.
+- Score the tool-calling agent against the graph pipeline on answer quality, steps and cost.
+- Break multi-part questions into sub-questions and retrieve for each.
+- Token and cost accounting per run.
 - FastAPI endpoint and a Streamlit chat interface.
 
 ## Tech stack

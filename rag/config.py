@@ -68,6 +68,8 @@ class AgentConfig:
     max_attempts: int = 2
     # Graded-relevant chunks below which the query is rewritten and retried.
     min_relevant: int = 2
+    # Tool-calling pipeline: how many rounds of tool calls before it must answer.
+    max_steps: int = 6
     grade_documents: bool = True
     check_groundedness: bool = True
     llm_routing: bool = True

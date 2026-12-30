@@ -24,6 +24,12 @@ class Chunk:
         return int(page) if page is not None else None
 
     def citation(self) -> str:
+        """Where this chunk came from, in a form a reader can look up.
+
+        Two chunks of one page share a citation. The passage numbers the tools
+        assign keep them apart within a run, and a chunk index would read as
+        noise here because it counts across the whole document, not the page.
+        """
         page = self.page
         return f"{self.source}, page {page + 1}" if page is not None else self.source
 
@@ -52,5 +58,11 @@ class Answer:
     def __str__(self) -> str:
         lines = [self.answer, "", f"Confidence: {self.confidence:.2f}"]
         if self.sources:
-            lines.append("Sources: " + "; ".join(self.sources))
+            # A long list on one line is unreadable, and these are often ten
+            # entries with file names of their own.
+            if len(self.sources) > 3:
+                lines.append("Sources:")
+                lines.extend(f"  {source}" for source in self.sources)
+            else:
+                lines.append("Sources: " + "; ".join(self.sources))
         return "\n".join(lines)

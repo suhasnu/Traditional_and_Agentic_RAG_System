@@ -201,3 +201,38 @@ class BrokenStructuredLLM(FakeAgentLLM):
 @pytest.fixture
 def structured_llm():
     return FakeStructuredLLM()
+
+
+class FakeToolLLM:
+    """Scripted tool-calling model.
+
+    Each scripted step is either a list of tool calls or a final text answer,
+    which is how a provider's responses actually alternate.
+    """
+
+    def __init__(self, script):
+        self.script = list(script)
+        self.step = 0
+        self.bound_tools = None
+        self.seen_messages = []
+
+    def bind_tools(self, tools):
+        self.bound_tools = tools
+        return self
+
+    def invoke(self, messages):
+        from langchain_core.messages import AIMessage
+
+        self.seen_messages.append(list(messages))
+        action = self.script[self.step] if self.step < len(self.script) else "out of script"
+        self.step += 1
+
+        if isinstance(action, list):
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {"name": name, "args": args, "id": f"call-{self.step}-{i}"}
+                    for i, (name, args) in enumerate(action)
+                ],
+            )
+        return AIMessage(content=action)

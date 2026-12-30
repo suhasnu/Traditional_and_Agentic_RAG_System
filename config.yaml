@@ -43,6 +43,8 @@ agent:
   max_attempts: 2
   # Below this many graded-relevant chunks, the query is rewritten and retried.
   min_relevant: 2
+  # Tool-calling pipeline: rounds of tool calls before it must answer.
+  max_steps: 6
   # Each of these costs one fast-model call per round. Turn off to compare.
   grade_documents: true
   check_groundedness: true

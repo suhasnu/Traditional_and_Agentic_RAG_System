@@ -106,6 +106,10 @@ def evaluate_answers(
         from ..pipelines.agentic import AgenticRAG
 
         rag = AgenticRAG.from_config(config)
+    elif pipeline == "tools":
+        from ..pipelines.tool_agent import ToolCallingRAG
+
+        rag = ToolCallingRAG.from_config(config)
     else:
         from ..pipelines.traditional import TraditionalRAG
 
