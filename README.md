@@ -82,11 +82,11 @@ rag/
 ├── ingest/            # file loaders and chunking
 ├── stores/            # FAISS and ChromaDB behind one protocol
 ├── retrieval/         # BM25, rank fusion, reranking, neighbour expansion
-├── pipelines/         # traditional and agentic
+├── pipelines/         # traditional and agentic, with decision schemas
 └── evaluation/        # question set, retrieval metrics, LLM judge
 evaluation/            # the labelled questions and saved reports
 data/                  # sample PDFs and text files
-tests/                 # 84 tests, no model download needed
+tests/                 # 105 tests, no model download needed
 ```
 
 ## Getting started
@@ -169,8 +169,16 @@ Run the tests with `pytest`.
 - **A failed grade rewrites the query rather than giving up.** The first
   phrasing of a question often does not match the words a document uses, and
   one rewrite is usually enough to find the passage.
-- **An unparseable grader reply keeps every passage.** Losing recall to a
-  malformed response is worse than carrying one weak passage into the prompt.
+- **Decisions arrive as schemas, not as text to parse.** Routing, grading,
+  rewriting and the groundedness check are bound to Pydantic models, so the
+  provider enforces the shape through its tool calling rather than the agent
+  guessing at "Passages 1, 3 and 4 look useful". Providers that cannot enforce
+  a schema, and transient failures from those that can, fall back to the text
+  prompt and its parser, which is the behaviour the agent had before and is
+  still covered by tests rather than being an untested branch.
+- **An unparseable grader reply keeps every passage.** On that fallback path,
+  losing recall to a malformed response is worse than carrying one weak passage
+  into the prompt.
 - **Rerank a candidate set, do not search with the cross-encoder.** It reads the
   query and the chunk together, which is accurate but too slow for the whole
   corpus, so it reorders the top twenty.
@@ -198,19 +206,35 @@ its context, and relevance, whether it addresses the question.
 The corpus is 36 arXiv papers plus the sample text files, 3,135 chunks, built
 by `scripts/fetch_corpus.py`.
 
+All 55 questions, 52 of them answerable:
+
+| setup | hit_rate@5 | recall@5 | mrr | ndcg@5 | precision@5 |
+| --- | --- | --- | --- | --- | --- |
+| dense | 0.904 | 0.904 | 0.851 | 0.830 | 0.451 |
+| hybrid | 0.942 | 0.942 | 0.875 | 0.863 | 0.500 |
+| hybrid + rerank | 0.962 | 0.952 | 0.901 | 0.885 | 0.465 |
+
+The 17 hand-written questions alone, which are harder:
+
 | setup | hit_rate@5 | recall@5 | mrr | ndcg@5 | precision@5 |
 | --- | --- | --- | --- | --- | --- |
 | dense | 0.643 | 0.643 | 0.607 | 0.607 | 0.332 |
 | hybrid | 0.786 | 0.786 | 0.607 | 0.643 | 0.371 |
 | hybrid + rerank | 0.857 | 0.821 | 0.679 | 0.691 | 0.382 |
 
-Hybrid is 14 points of hit rate ahead of dense, and the reason is worth
-knowing. Three questions name the paper they ask about, because a corpus with
-thirty transformer papers makes "which optimizer did the Transformer authors
-use" ambiguous. Those extra words dilute the question embedding and dense
-retrieval got worse, while BM25 matches the title exactly and recovers them.
-Verbose, specific questions are exactly where a keyword retriever earns its
-place.
+Both are reported because the generated questions are easier by construction:
+each was written from a passage and borrows its vocabulary, so retrieval has
+more to match on than a question asked cold. The ordering is the same in both,
+and that consistency across every metric is the real result. The gaps are
+small: with 52 answerable questions one question is worth 1.9 points, so dense
+to hybrid is two questions and hybrid to rerank is one.
+
+The hand-written set shows one effect the generated set hides. Three of its
+questions name the paper they ask about, because thirty transformer papers make
+"which optimizer did the Transformer authors use" ambiguous. Those extra words
+dilute the question embedding and dense retrieval got worse, while BM25 matches
+the title exactly and recovers them. Verbose, specific questions are where a
+keyword retriever earns its place.
 
 ### Why the corpus size changed the answer
 

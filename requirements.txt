@@ -27,3 +27,5 @@ unstructured
 
 # Development
 pytest
+
+pydantic

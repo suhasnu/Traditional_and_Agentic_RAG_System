@@ -145,3 +145,59 @@ class FakeAgentLLM:
 @pytest.fixture
 def agent_llm():
     return FakeAgentLLM()
+
+
+class FakeStructuredLLM:
+    """A model that enforces schemas, as Claude does through tool calling."""
+
+    def __init__(self, route="retrieve", relevant=None, query="rewritten query", supported=True, answer="generated answer"):
+        self.route = route
+        self.relevant = [1] if relevant is None else relevant
+        self.query = query
+        self.supported = supported
+        self.answer = answer
+        self.structured_calls = []
+        self.text_calls = 0
+
+    def with_structured_output(self, schema):
+        outer = self
+
+        class Bound:
+            def invoke(self, prompt):
+                outer.structured_calls.append(schema.__name__)
+                if schema.__name__ == "RouteDecision":
+                    return schema(route=outer.route)
+                if schema.__name__ == "RelevanceGrades":
+                    relevant = outer.relevant
+                    return schema(relevant=relevant.pop(0) if relevant and isinstance(relevant[0], list) else relevant)
+                if schema.__name__ == "RewrittenQuery":
+                    return schema(query=outer.query)
+                if schema.__name__ == "GroundednessCheck":
+                    return schema(supported=outer.supported)
+                raise AssertionError(f"unexpected schema {schema.__name__}")
+
+        return Bound()
+
+    def invoke(self, prompt):
+        self.text_calls += 1
+
+        class Response:
+            content = self.answer
+
+        return Response()
+
+
+class BrokenStructuredLLM(FakeAgentLLM):
+    """Advertises schema support but fails, to exercise the text fallback."""
+
+    def with_structured_output(self, schema):
+        class Bound:
+            def invoke(self, prompt):
+                raise RuntimeError("provider refused the tool call")
+
+        return Bound()
+
+
+@pytest.fixture
+def structured_llm():
+    return FakeStructuredLLM()

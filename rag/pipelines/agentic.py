@@ -17,6 +17,7 @@ from ..llm import text_of as _text_of
 from ..logging_setup import get_logger, setup_logging
 from ..schema import Answer, ScoredChunk
 from . import prompts
+from .schemas import GroundednessCheck, RelevanceGrades, RewrittenQuery, RouteDecision
 from .traditional import NO_CONTEXT_MESSAGE, confidence_from_scores, format_context
 
 log = get_logger(__name__)
@@ -75,6 +76,9 @@ def parse_grade(reply: str, count: int) -> List[int]:
 
 
 class AgenticRAG:
+    """The corrective loop. Decisions come back as schemas where the provider
+    supports it, and fall back to parsing text where it does not."""
+
     def __init__(
         self,
         retriever: Any,
@@ -138,6 +142,22 @@ class AgenticRAG:
             corpus_description=describe_corpus(store.all_chunks()),
         )
 
+    def _structured(self, schema, prompt: str, fallback):
+        """One decision from the fast model, as a schema instance.
+
+        Providers that cannot enforce a schema, and transient failures from
+        those that can, fall back to the text prompt and its parser. The
+        fallback path is the behaviour this agent had before schemas, so it is
+        already covered by tests rather than being an untested branch.
+        """
+        binder = getattr(self.fast_llm, "with_structured_output", None)
+        if binder is not None:
+            try:
+                return binder(schema).invoke(prompt)
+            except Exception as exc:
+                log.warning("Structured call failed for %s, parsing text instead: %s", schema.__name__, exc)
+        return fallback(_text_of(self.fast_llm.invoke(prompt)))
+
     def _note(self, state: AgentState, message: str) -> List[str]:
         log.info(message)
         return list(state.get("trace", [])) + [message]
@@ -148,17 +168,22 @@ class AgenticRAG:
             return {**state, "needs_retrieval": True, "route": "retrieve", "query": question,
                     "trace": self._note(state, "Routing off, retrieving")}
 
-        reply = _text_of(
-            self.fast_llm.invoke(prompts.ROUTE.format(question=question, corpus=self.corpus_description))
-        ).upper()
-        # Anything unparseable retrieves: answering from the documents when they
-        # were not needed is cheaper than answering without them when they were.
-        if "DECLINE" in reply:
-            route = "decline"
-        elif "DIRECT" in reply:
-            route = "direct"
-        else:
-            route = "retrieve"
+        def from_text(reply: str) -> RouteDecision:
+            # Anything unrecognised retrieves: answering from the documents when
+            # they were not needed is cheaper than the other way round.
+            upper = reply.upper()
+            if "DECLINE" in upper:
+                return RouteDecision(route="decline")
+            if "DIRECT" in upper:
+                return RouteDecision(route="direct")
+            return RouteDecision(route="retrieve")
+
+        decision = self._structured(
+            RouteDecision,
+            prompts.ROUTE.format(question=question, corpus=self.corpus_description),
+            from_text,
+        )
+        route = decision.route
 
         return {
             **state,
@@ -184,12 +209,12 @@ class AgenticRAG:
         if not documents or not self.grade_documents:
             return state
 
-        reply = _text_of(
-            self.fast_llm.invoke(
-                prompts.GRADE.format(question=state["question"], context=format_context(documents))
-            )
+        grades = self._structured(
+            RelevanceGrades,
+            prompts.GRADE.format(question=state["question"], context=format_context(documents)),
+            lambda reply: RelevanceGrades(relevant=[i + 1 for i in parse_grade(reply, len(documents))]),
         )
-        kept_indices = parse_grade(reply, len(documents))
+        kept_indices = sorted({n - 1 for n in grades.relevant if 1 <= n <= len(documents)})
         kept = [documents[i] for i in kept_indices]
         return {
             **state,
@@ -198,11 +223,12 @@ class AgenticRAG:
         }
 
     def _rewrite(self, state: AgentState) -> AgentState:
-        query = _text_of(
-            self.fast_llm.invoke(
-                prompts.REWRITE.format(question=state["question"], query=state.get("query", state["question"]))
-            )
+        rewritten = self._structured(
+            RewrittenQuery,
+            prompts.REWRITE.format(question=state["question"], query=state.get("query", state["question"])),
+            lambda reply: RewrittenQuery(query=reply),
         )
+        query = rewritten.query.strip() or state["question"]
         return {**state, "query": query, "trace": self._note(state, f"Rewrote query as '{query}'")}
 
     def _generate(self, state: AgentState) -> AgentState:
@@ -233,12 +259,12 @@ class AgenticRAG:
         if not documents or not self.check_groundedness or state.get("answer") == NO_CONTEXT_MESSAGE:
             return {**state, "grounded": True}
 
-        reply = _text_of(
-            self.fast_llm.invoke(
-                prompts.GROUNDED_CHECK.format(context=format_context(documents), answer=state["answer"])
-            )
+        check = self._structured(
+            GroundednessCheck,
+            prompts.GROUNDED_CHECK.format(context=format_context(documents), answer=state["answer"]),
+            lambda reply: GroundednessCheck(supported="UNSUPPORTED" not in reply.upper()),
         )
-        grounded = "UNSUPPORTED" not in reply.upper()
+        grounded = check.supported
         answer = state["answer"] if grounded else state["answer"] + UNSUPPORTED_NOTE
         return {
             **state,
