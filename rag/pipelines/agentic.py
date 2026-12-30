@@ -104,6 +104,7 @@ class AgenticRAG:
         self.check_groundedness = check_groundedness
         self.llm_routing = llm_routing
         self.corpus_description = corpus_description or "an unlisted set of documents"
+        self.usage = None
         self.graph = self._build_graph()
 
     @classmethod
@@ -116,19 +117,25 @@ class AgenticRAG:
         config = config or load_config()
         setup_logging(config.logging.level)
 
+        from ..observability.usage import UsageTracker
+
+        tracker = UsageTracker(prices=config.prices)
+
         embedder = build_embedder(config.embedding.model, config.embedding.batch_size)
         store = build_store(config, embedder)
         store.load()
         retriever = build_retriever(config, store)
 
-        llm = build_llm(config.llm.provider, config.llm.model, config.llm.temperature, config.llm.max_tokens)
+        llm = build_llm(config.llm.provider, config.llm.model, config.llm.temperature,
+                        config.llm.max_tokens, tracker=tracker)
         fast_llm = build_llm(
             config.llm.provider,
             config.llm.fast_model or config.llm.model,
             config.llm.temperature,
             config.llm.max_tokens,
+            tracker=tracker,
         )
-        return cls(
+        pipeline = cls(
             retriever,
             llm,
             fast_llm,
@@ -141,6 +148,8 @@ class AgenticRAG:
             llm_routing=config.agent.llm_routing,
             corpus_description=describe_corpus(store.all_chunks()),
         )
+        pipeline.usage = tracker
+        return pipeline
 
     def _structured(self, schema, prompt: str, fallback):
         """One decision from the fast model, as a schema instance.

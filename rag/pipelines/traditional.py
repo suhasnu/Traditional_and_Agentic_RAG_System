@@ -52,6 +52,7 @@ class TraditionalRAG:
         self.top_k = top_k
         self.min_score = min_score
         self.history: List[Answer] = []
+        self.usage = None
 
     @classmethod
     def from_config(cls, config: Optional[Config] = None) -> "TraditionalRAG":
@@ -62,6 +63,10 @@ class TraditionalRAG:
 
         config = config or load_config()
         setup_logging(config.logging.level)
+
+        from ..observability.usage import UsageTracker
+
+        tracker = UsageTracker(prices=config.prices)
 
         embedder = build_embedder(config.embedding.model, config.embedding.batch_size)
         store = build_store(config, embedder)
@@ -81,9 +86,12 @@ class TraditionalRAG:
             config.llm.model,
             config.llm.temperature,
             config.llm.max_tokens,
+            tracker=tracker,
         )
         retriever = build_retriever(config, store)
-        return cls(retriever, llm, config.retrieval.top_k, config.retrieval.min_score)
+        pipeline = cls(retriever, llm, config.retrieval.top_k, config.retrieval.min_score)
+        pipeline.usage = tracker
+        return pipeline
 
     def retrieve(self, question: str, top_k: Optional[int] = None) -> List[ScoredChunk]:
         return self.retriever.search(question, top_k=top_k or self.top_k, min_score=self.min_score)

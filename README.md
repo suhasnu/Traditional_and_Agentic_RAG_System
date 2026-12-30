@@ -111,11 +111,12 @@ rag/
 ├── stores/            # FAISS and ChromaDB behind one protocol
 ├── retrieval/         # BM25, rank fusion, reranking, neighbour expansion
 ├── tools/             # the tools the tool-calling agent can call
+├── observability/     # token and cost accounting per run
 ├── pipelines/         # traditional, agentic graph, tool-calling agent
 └── evaluation/        # question set, retrieval metrics, LLM judge
 evaluation/            # the labelled questions and saved reports
 data/                  # sample PDFs and text files
-tests/                 # 119 tests, no model download needed
+tests/                 # 132 tests, no model download needed
 ```
 
 ## Getting started
@@ -171,6 +172,16 @@ hybrid with reranking, plus refusal accuracy on the questions the corpus cannot
 answer. Add `--answers` to also score faithfulness and answer relevance with an
 LLM judge, and `--save` to write a report to `evaluation/results/`.
 
+Every pipeline reports what it spent:
+
+```bash
+python -m rag.cli agent "What is the attention mechanism?" --style tools --show-cost
+```
+
+Evaluation runs report calls, tokens and dollars per question alongside the
+quality metrics, so "the tool agent is more accurate" can be weighed against
+what it costs. Use `--limit` to try a run cheaply before paying for all of it.
+
 Run the tests with `pytest`.
 
 ## Design decisions
@@ -192,6 +203,10 @@ Run the tests with `pytest`.
   metrics, but it pulls in a large dependency tree and pins its own LLM
   clients. Two prompts against the configured provider keep the install small
   and the scores comparable across providers.
+- **Cost is measured, not estimated.** Each pipeline wraps its model in a
+  tracker that records tokens in and out per call and prices them from
+  `config.yaml`. Structured calls use `include_raw` so the token counts survive
+  the parse, which they would not if only the parsed object came back.
 - **The cheap model does the judging.** Routing, grading, rewriting and the
   groundedness check run several times per question, so they use
   `llm.fast_model`. Only the answer itself uses the main model.
@@ -356,9 +371,9 @@ corpus discuss transformers.
 
 ## Roadmap
 
-- Score the tool-calling agent against the graph pipeline on answer quality, steps and cost.
+- Grow the unanswerable set past three questions, so refusal accuracy is a measurement rather than a direction.
 - Break multi-part questions into sub-questions and retrieve for each.
-- Token and cost accounting per run.
+- Score the agents on their path, not just their answer: tool choice, repeated queries, steps to an answer.
 - FastAPI endpoint and a Streamlit chat interface.
 
 ## Tech stack

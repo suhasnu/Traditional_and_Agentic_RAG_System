@@ -68,6 +68,10 @@ def cmd_agent(args) -> None:
         pipeline = AgenticRAG.from_config(config)
 
     answer = pipeline.ask(" ".join(args.question))
+    if args.show_cost and getattr(pipeline, "usage", None):
+        print("Usage:")
+        print(pipeline.usage.format())
+        print()
     if args.show_trace and answer.trace:
         print("Trace:")
         for step in answer.trace:
@@ -89,6 +93,8 @@ def cmd_evaluate(args) -> None:
 
     base = load_config()
     examples = load_datasets(args.dataset)
+    if args.limit:
+        examples = examples[: args.limit]
     by_provenance = Counter(e.provenance for e in examples)
     log.info("Loaded %d questions from %s (%s)", len(examples), ", ".join(args.dataset),
              ", ".join(f"{n} {kind}" for kind, n in sorted(by_provenance.items())))
@@ -145,6 +151,7 @@ def main() -> None:
     agent.add_argument("--style", choices=["graph", "tools"], default="graph",
                        help="graph: the fixed corrective loop. tools: the model picks its own tools.")
     agent.add_argument("--show-trace", action="store_true", help="print the decisions the agent made")
+    agent.add_argument("--show-cost", action="store_true", help="print tokens and cost for this question")
     agent.add_argument("--no-grade", action="store_true", help="skip relevance grading of retrieved chunks")
     agent.add_argument("--no-check", action="store_true", help="skip the groundedness check on the answer")
     agent.set_defaults(func=cmd_agent)
@@ -161,6 +168,8 @@ def main() -> None:
                           choices=["traditional", "agentic", "tools"],
                           help="which answer pipelines to score")
     evaluate.add_argument("--answers-only", action="store_true", help="skip the retrieval metrics")
+    evaluate.add_argument("--limit", type=int, default=None,
+                          help="score only the first N questions, to keep a trial run cheap")
     evaluate.add_argument("--save", action="store_true", help="write a report to evaluation/results/")
     evaluate.set_defaults(func=cmd_evaluate)
 

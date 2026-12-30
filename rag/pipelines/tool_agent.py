@@ -58,6 +58,7 @@ class ToolCallingRAG:
         self.specs = {spec["name"]: spec for spec in self.tools.specs()}
         self.max_steps = max(1, max_steps)
         self.corpus_description = corpus_description or "an unlisted set of documents"
+        self.usage = None
         self.llm = self._bind(llm)
 
     def _bind(self, llm: Any) -> Any:
@@ -90,19 +91,26 @@ class ToolCallingRAG:
         config = config or load_config()
         setup_logging(config.logging.level)
 
+        from ..observability.usage import UsageTracker
+
+        tracker = UsageTracker(prices=config.prices)
+
         embedder = build_embedder(config.embedding.model, config.embedding.batch_size)
         store = build_store(config, embedder)
         store.load()
         chunks = store.all_chunks()
 
-        return cls(
+        pipeline = cls(
             retriever=build_retriever(config, store),
-            llm=build_llm(config.llm.provider, config.llm.model, config.llm.temperature, config.llm.max_tokens),
+            llm=build_llm(config.llm.provider, config.llm.model, config.llm.temperature,
+                          config.llm.max_tokens, tracker=tracker),
             chunks=chunks,
             max_steps=config.agent.max_steps,
             min_score=config.retrieval.min_score,
             corpus_description=describe_corpus(chunks),
         )
+        pipeline.usage = tracker
+        return pipeline
 
     def _run_tool(self, call: Dict[str, Any]) -> str:
         spec = self.specs.get(call["name"])

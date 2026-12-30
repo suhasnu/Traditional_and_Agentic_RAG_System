@@ -75,6 +75,14 @@ class AgentConfig:
     llm_routing: bool = True
 
 
+# Dollars per million tokens. Models not listed are counted but not priced.
+DEFAULT_PRICES: Dict[str, Dict[str, float]] = {
+    "claude-sonnet-5-5": {"input": 2.0, "output": 10.0},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50},
+    "claude-opus-5-5": {"input": 5.0, "output": 25.0},
+}
+
+
 @dataclass
 class LoggingConfig:
     level: str = "INFO"
@@ -91,6 +99,7 @@ class Config:
     rerank: RerankConfig = None
     agent: AgentConfig = None
     llm: LLMConfig = None
+    prices: Dict[str, Dict[str, float]] = None
     logging: LoggingConfig = None
 
     def __post_init__(self):
@@ -100,6 +109,7 @@ class Config:
         self.retrieval = self.retrieval or RetrievalConfig()
         self.rerank = self.rerank or RerankConfig()
         self.agent = self.agent or AgentConfig()
+        self.prices = self.prices or dict(DEFAULT_PRICES)
         self.llm = self.llm or LLMConfig()
         self.logging = self.logging or LoggingConfig()
 
@@ -152,6 +162,7 @@ def load_config(path: str | Path | None = None) -> Config:
     cfg = Config(
         data_dir=os.getenv(f"{ENV_PREFIX}DATA_DIR", raw.get("data_dir", "data")),
         persist_dir=os.getenv(f"{ENV_PREFIX}PERSIST_DIR", raw.get("persist_dir", "faiss_store")),
+        prices={**DEFAULT_PRICES, **(raw.get("prices") or {})},
         **{name: _build_section(cls, raw.get(name)) for name, cls in _SECTIONS.items()},
     )
     return cfg

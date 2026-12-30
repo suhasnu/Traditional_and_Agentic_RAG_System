@@ -44,6 +44,7 @@ def build_llm(
     model: str | None = None,
     temperature: float | None = None,
     max_tokens: int = 1024,
+    tracker: Any = None,
 ) -> Any:
     provider = provider.lower()
     # Recent Claude models only accept the default temperature, so it is passed
@@ -74,4 +75,8 @@ def build_llm(
         raise ValueError(f"Unknown provider: {provider}. Use anthropic, groq or google.")
 
     log.info("LLM ready: %s %s", provider, model)
+    if tracker is not None:
+        from .observability.usage import TrackedLLM
+
+        return TrackedLLM(llm, tracker, model or "")
     return llm

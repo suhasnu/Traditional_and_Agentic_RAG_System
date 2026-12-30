@@ -118,9 +118,15 @@ def evaluate_answers(
     judge = LLMJudge(judge_llm)
     faithfulness, relevance_scores, refusals = [], [], []
     per_question: List[Dict[str, Any]] = []
+    tracker = getattr(rag, "usage", None)
+    steps: List[float] = []
 
     for example in examples:
+        if tracker is not None:
+            before = len(tracker.calls)
         answer = rag.ask(example.question)
+        if tracker is not None:
+            steps.append(len(tracker.calls) - before)
 
         if example.unanswerable:
             # Citing no source is not the same as declining, so ask the judge
@@ -144,7 +150,23 @@ def evaluate_answers(
     metrics = {"faithfulness": mean(faithfulness), "answer_relevance": mean(relevance_scores)}
     if refusals:
         metrics["refusal_accuracy"] = mean(refusals)
+    if tracker is not None and tracker.calls:
+        # Judge calls are not the pipeline's own, so they are excluded by
+        # counting only what the pipeline's tracker saw.
+        metrics["calls_per_question"] = mean(steps)
+        total = tracker.cost()
+        if total is not None:
+            metrics["cost_per_question"] = total / max(len(examples), 1)
+        metrics["tokens_per_question"] = (tracker.input_tokens + tracker.output_tokens) / max(len(examples), 1)
     return SetupResult(name=pipeline, metrics=metrics, per_question=per_question)
+
+
+def _cell(name: str, value: float) -> str:
+    if name.startswith("cost"):
+        return f"${value:.4f}"
+    if "tokens" in name or "calls" in name:
+        return f"{value:,.0f}"
+    return f"{value:.3f}"
 
 
 def format_table(results: Sequence[SetupResult]) -> str:
@@ -160,7 +182,7 @@ def format_table(results: Sequence[SetupResult]) -> str:
     # "not measured here" rather than zero.
     rows = [
         "| " + result.name + " | "
-        + " | ".join(f"{result.metrics[c]:.3f}" if c in result.metrics else "-" for c in columns)
+        + " | ".join(_cell(c, result.metrics[c]) if c in result.metrics else "-" for c in columns)
         + " |"
         for result in results
     ]
