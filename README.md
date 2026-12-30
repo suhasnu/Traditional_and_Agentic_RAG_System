@@ -283,6 +283,51 @@ mistakes. The lesson is about the benchmark rather than the model: a corpus
 small enough for dense retrieval to score a perfect hit rate cannot tell you
 anything about retrieval.
 
+### Answer quality across the three pipelines
+
+| pipeline | faithfulness | answer relevance | refusal accuracy |
+| --- | --- | --- | --- |
+| traditional | 0.946 | 0.913 | 0.333 |
+| agentic graph | 0.937 | 0.912 | 1.000 |
+| tool calling | 0.921 | 0.942 | 0.667 |
+
+No pipeline wins. Each is best at one thing and worst at another, which is the
+useful result.
+
+The traditional pipeline is the most faithful. It receives five passages and
+answers from them, with little room to stray. The tool agent is the least
+faithful and the most relevant at the same time: it searches several times,
+gathers ten or more passages and writes synthesising claims such as "four
+papers are mainly about knowledge distillation", which no single passage
+states. More context and more synthesis means better answers and more room for
+a claim that does not follow from any one passage.
+
+The graph pipeline refuses every unanswerable question because its grader is an
+explicit filter. The tool agent has only an instruction in its system prompt,
+and follows it less reliably.
+
+Refusal accuracy rests on three questions, so the difference between 0.333 and
+1.000 is two questions. Treat it as a direction, not a measurement, until the
+unanswerable set is larger.
+
+### Why the corpus size changed the answer
+
+The same evaluation on the original 5 documents, 209 chunks, gave the opposite
+verdict:
+
+| setup | hit_rate@5 | mrr | ndcg@5 | precision@5 | refusal accuracy |
+| --- | --- | --- | --- | --- | --- |
+| dense | 1.000 | 0.871 | 0.894 | 0.589 | 1.000 |
+| hybrid | 1.000 | 0.899 | 0.916 | 0.646 | 1.000 |
+| hybrid + rerank | 0.857 | 0.750 | 0.778 | 0.567 | 1.000 |
+
+Reranking lost on every metric there and wins on every metric here. Nothing in
+the code changed. A cross-encoder exists to separate candidates that look alike,
+and with five documents there were none to separate, so it only had room to make
+mistakes. The lesson is about the benchmark rather than the model: a corpus
+small enough for dense retrieval to score a perfect hit rate cannot tell you
+anything about retrieval.
+
 ### Answer quality, traditional against agentic
 
 | pipeline | faithfulness | answer relevance | refusal accuracy |
